@@ -683,5 +683,19 @@ def test_function_bought_used_round_trip_and_show_defaults_from_settings(gui):
     page = c.get("/items/Neu", headers=DE).text            # no listing yet: nothing to tick
     (src / "Neu" / "listing.yaml").write_text("title: KVM\ndescription: x\npricing: {start: 40}\n", encoding="utf-8")
     page = c.get("/items/Neu", headers=DE).text
-    assert 'name="facts.market_new.show" data-fact-show aria-label="im Text" checked' in page
-    assert 'name="facts.condition.show" data-fact-show aria-label="im Text" checked' not in page
+    assert 'name="facts.market_new.show" data-fact-show data-order="4" aria-label="im Text" checked' in page
+    assert 'name="facts.condition.show" data-fact-show data-order="0" aria-label="im Text" checked' not in page
+
+
+def test_price_card_on_the_right_with_main_prices_and_reference_prices(gui):
+    c, *_ = gui
+    page = c.get("/items/Helm", headers=DE).text
+    card = page.split('class="card ka-pricecard"', 1)[1].split('<div class="card">', 1)[0]
+    for name in ("pricing.start", "pricing.reduce_to", "pricing.min_sale", "facts.purchase_price", "facts.market_new", "facts.market_used"):
+        assert f'name="{name}"' in card, name                                  # all prices in one card
+    assert 'class="field ka-money ka-money-main"' in card and "Vergleichspreise" in card
+    assert page.index('ka-pricecard') < page.index("Markt (letzte Suchen)")   # above the market
+    facts = page.split('id="facts"', 1)[1].split("</div>\n      <p>", 1)[0]
+    assert "facts.purchase_price" not in facts                                 # no longer among the key data
+    plan = page.split(">Preisplan</h2>", 1)[1].split("</section>", 1)[0]
+    assert "pricing.schedule.hold_days" in plan and 'name="pricing.start"' not in plan

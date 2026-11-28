@@ -174,3 +174,12 @@ form.ka-inline { display: inline; }
 .ka-packages { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; }
 .ka-packages > .ka-muted { min-width: 4.5rem; }
 .ka-wide { grid-column: 1 / -1; }
+/* price card: the three prices that matter stand out, reference prices below in a compact grid */
+.ka-money-box { position: relative; }
+.ka-money-box .input { padding-right: 2rem; font-variant-numeric: tabular-nums; }
+.ka-money-box > span { position: absolute; right: .75rem; top: 50%; transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none; }
+.ka-money-main .ka-money-box .input { height: 3rem; font-size: 1.5rem; font-weight: 600; }
+.ka-money .ka-money-box .input { font-weight: 600; }
+.ka-refprices { display: grid; grid-template-columns: max-content 1fr max-content; gap: .4rem .6rem; align-items: center; }
+.ka-refprices > label { font-size: .85rem; }
+.ka-refprices .input[type=number] { width: 100%; min-width: 0; }

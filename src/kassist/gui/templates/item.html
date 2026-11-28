@@ -118,25 +118,17 @@
         <label for="f-condition">{{ t['f.condition'] }}</label>
         <select class="select" id="f-condition" name="facts.condition"><option value="">–</option>
           {% for c in vm.conditions %}<option value="{{ c.key }}" data-text="{{ c.text }}"{% if vm.form['facts.condition'] == c.key %} selected{% endif %}>{{ t['cond.' ~ c.key] }}</option>{% endfor %}</select>
-        <input class="input" type="checkbox" name="facts.condition.show" data-fact-show aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.condition.show'] %} checked{% endif %}>
+        <input class="input" type="checkbox" name="facts.condition.show" data-fact-show data-order="0" aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.condition.show'] %} checked{% endif %}>
         {% for key, opts in [('function', vm.functions), ('bought_used', vm.bought_used)] %}
         <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
         <select class="select" id="f-{{ key }}" name="facts.{{ key }}"><option value="">–</option>
           {% for o in opts %}<option value="{{ o.key }}" data-text="{{ o.text }}"{% if vm.form['facts.' ~ key] == o.key %} selected{% endif %}>{{ t[key ~ '.' ~ o.key] }}</option>{% endfor %}</select>
-        <input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}>
-        {% endfor %}
-        {% for key, extra in [('purchase_price', ''), ('market_new', ''), ('market_used', 'median')] %}
-        <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
-        <div class="ka-bar ka-nowrap">
-          <input class="input" type="number" step="any" id="f-{{ key }}" name="facts.{{ key }}" value="{{ vm.form['facts.' ~ key] }}" data-fact-line="{{ t['line.' ~ key] }}">
-          {% if extra == 'median' and vm.last_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-copy-to="f-market_used" data-value="{{ vm.last_median }}" title="{{ t['f.median.take'] }}">{{ vm.last_median }} €</button>{% endif %}
-        </div>
-        <input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}>
+        <input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show data-order="{{ loop.index }}" aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}>
         {% endfor %}
         {% for x in vm.extra_facts %}
         <input class="input" name="fx.label" value="{{ x.label }}" placeholder="{{ t['f.facts.label'] }}" aria-label="{{ t['f.facts.label'] }}">
         <input class="input" name="fx.value" value="{{ x.value }}" placeholder="{{ t['f.facts.value'] }}" aria-label="{{ t['f.facts.value'] }}" data-fact-extra>
-        <input class="input" type="checkbox" name="fx.show" value="{{ loop.index0 }}" data-fact-show aria-label="{{ t['f.facts.show'] }}"{% if x.show %} checked{% endif %}>
+        <input class="input" type="checkbox" name="fx.show" value="{{ loop.index0 }}" data-fact-show data-order="{{ 10 + loop.index0 }}" aria-label="{{ t['f.facts.show'] }}"{% if x.show %} checked{% endif %}>
         {% endfor %}
       </div>
       <p>{{ t['h.facts'] }}</p>
@@ -167,11 +159,8 @@
       <p>{{ t['h.seller'] }}</p></div>
   </section></div>
 
-  <div class="card"><header><h2 class="card-title">{{ t['sec.pricing'] }}</h2></header><section class="ka-stack">
+  <div class="card"><header><h2 class="card-title">{{ t['sec.plan'] }}</h2></header><section class="ka-stack">
     <div class="ka-grid">
-      {{ text('pricing.start', 'f.start', 'h.start', type='number') }}
-      {{ text('pricing.reduce_to', 'f.reduce_to', 'h.reduce_to', type='number') }}
-      {{ text('pricing.min_sale', 'f.min_sale', 'h.min_sale', type='number') }}
       <div class="field" role="group"><label for="f-type">{{ t['f.type'] }}</label>
         <select class="select" id="f-type" name="pricing.type"><option value="">{{ t['opt.default'] }}</option>
           {% for v in ['NEGOTIABLE', 'FIXED', 'GIVE_AWAY'] %}<option value="{{ v }}"{% if vm.form['pricing.type'] == v %} selected{% endif %}>{{ t['type.' ~ v] }}</option>{% endfor %}</select>
@@ -244,6 +233,27 @@
         <input type="file" name="files" accept="image/*" multiple form="f-upload" hidden onchange="this.form.submit()">
       </label>
   </footer></div>
+
+  <div class="card ka-pricecard"><header><h2 class="card-title">{{ t['sec.pricing'] }}</h2></header><section class="ka-stack">
+    {% for name, label, hint, cls in [('pricing.start', 'f.start', 'h.start', 'ka-money-main'), ('pricing.reduce_to', 'f.reduce_to', 'h.reduce_to', ''), ('pricing.min_sale', 'f.min_sale', 'h.min_sale', '')] %}
+    <div class="field ka-money {{ cls }}" role="group"><label for="f-{{ name }}">{{ t[label] }}</label>
+      <div class="ka-money-box"><input class="input" type="number" step="any" id="f-{{ name }}" name="{{ name }}" value="{{ vm.form[name] }}" placeholder="{{ vm.placeholders.get(name, '') }}"><span aria-hidden="true">€</span></div>
+      <p>{{ t[hint] }}</p></div>
+    {% endfor %}
+    <div class="field" role="group"><label>{{ t['f.refprices'] }}</label>
+      <div class="ka-refprices">
+        <span></span><span></span><span class="ka-muted ka-facts-head">{{ t['f.facts.show'] }}</span>
+        {% for key, order in [('purchase_price', 3), ('market_new', 4), ('market_used', 5)] %}
+        <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
+        <div class="ka-bar ka-nowrap">
+          <input class="input" type="number" step="any" id="f-{{ key }}" name="facts.{{ key }}" value="{{ vm.form['facts.' ~ key] }}" data-fact-line="{{ t['line.' ~ key] }}">
+          {% if key == 'market_used' and vm.last_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-copy-to="f-market_used" data-value="{{ vm.last_median }}" title="{{ t['f.median.take'] }}">{{ vm.last_median }} €</button>{% endif %}
+        </div>
+        <input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show data-order="{{ order }}" aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}>
+        {% endfor %}
+      </div>
+      <p>{{ t['h.refprices'] }}</p></div>
+  </section></div>
 
   <div class="card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">
     {% if vm.market %}

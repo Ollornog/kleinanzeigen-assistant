@@ -423,13 +423,14 @@
     if (block) block.hidden = !box.checked;
   }));
   // key data: the ticked ones are previewed where they will stand (after the item text)
-  const factsBox = document.getElementById('facts');
+  // key data preview: lines in the order of the ad (key data left, reference prices in the price card)
   const factsPreview = document.getElementById('facts-preview');
-  if (factsBox && factsPreview) {
+  if (factsPreview) {
     const euro = (v) => (Number.isInteger(v) ? `${v} €` : `${v.toFixed(2).replace('.', ',')} €`);
     const update = () => {
       const lines = [];
-      factsBox.querySelectorAll('[data-fact-show]').forEach((box) => {
+      [...form.querySelectorAll('[data-fact-show]')]
+        .sort((a, b) => Number(a.dataset.order || 0) - Number(b.dataset.order || 0)).forEach((box) => {
         if (!box.checked) return;
         const row = [box.previousElementSibling, box.previousElementSibling?.previousElementSibling];
         if (row[0]?.tagName === 'SELECT') {          // condition, function, bought used: the chosen option's line
@@ -448,9 +449,9 @@
       factsPreview.textContent = lines.join('\n');
       factsPreview.hidden = !lines.length;
     };
-    factsBox.addEventListener('input', update);
-    factsBox.addEventListener('change', update);
-    factsBox.querySelectorAll('[data-copy-to]').forEach((b) => b.addEventListener('click', () => {
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    form.querySelectorAll('[data-copy-to]').forEach((b) => b.addEventListener('click', () => {
       const target = document.getElementById(b.dataset.copyTo);
       target.value = b.dataset.value;
       target.dispatchEvent(new Event('input', { bubbles: true }));
