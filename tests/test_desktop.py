@@ -169,7 +169,7 @@ def test_tray_click_raises_the_open_window_instead_of_a_second_one(tmp_path, mon
 
 def test_focus_window_matches_the_exact_kassist_class_not_the_browser_profile(monkeypatch):
     monkeypatch.setattr(launcher.shutil, "which", lambda name: "/usr/bin/" + name)
-    listing = ("0x0a200003  0 google-chrome (/home/u/.local/share/kassist/chrome-profile).Google-chrome  host Meine Anzeigen\n"
+    listing = ("0x0a200003  0 google-chrome (/x/kassist/chrome-profile).Google-chrome  host Meine Anzeigen\n"
                "0x06200003  0 127.0.0.1.kassist     host Melli · kassist\n")
     calls = []
 
