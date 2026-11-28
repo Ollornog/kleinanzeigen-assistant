@@ -99,7 +99,12 @@
   <div role="tabpanel" id="panel-shipping" aria-labelledby="tab-shipping" tabindex="-1" hidden class="ka-stack ka-panel">
     <div class="card"><header><h2 class="card-title">{{ t['tab.shipping'] }}</h2><p class="card-description">{{ t['set.shipping.hint'] }}</p></header><section class="ka-stack">
       <label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.shipping"{% if vm.d.shipping %} checked{% endif %}> {{ t['set.shipping.on'] }}</label>
-      <div class="field" role="group" style="max-width:16rem"><label>{{ t['f.cost'] }}</label><input class="input" type="number" step="any" name="d.shipping_cost" value="{{ vm.d.shipping_cost }}"><p>{{ t['h.cost'] }}</p></div>
+      <div class="field ka-wide" role="group"><label>{{ t['f.packages'] }}</label>
+      {%- for size, opts in shipping_sizes.items() %}
+      <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
+        {%- for o in opts %} <label><input class="input" type="checkbox" name="d.shipping_options" value="{{ o }}"{% if o in vm.d.shipping_options %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
+      {%- endfor %}
+      <p>{{ t['set.packages.hint'] }}</p></div>
     </section></div>
   </div>
 

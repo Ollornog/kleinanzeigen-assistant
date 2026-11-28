@@ -62,7 +62,7 @@ def test_full_structure_with_defaults_sellers_and_text_blocks(tmp_path):
                     "pricing": {"start": 100, "reduce_to": 90, "min_sale": 80, "schedule": {"step": "10%"}},
                     "availability": {"from": "2026-12-01", "until": "2027-03-31"},
                     "location": {"city": "Hamburg", "zipcode": "20095"},
-                    "shipping": {"enabled": True, "cost": 6.19},
+                    "shipping": {"enabled": True, "options": ["DHL_2", "Hermes_Päckchen"]},
                     "republish": {"max": 1}, "price_check": {"query": "Shark Skwal", "exclude": ["Visier"]},
                     "attributes": {"condition": "like_new"}})
     li = load_listing(folder, CAT)
@@ -71,7 +71,7 @@ def test_full_structure_with_defaults_sellers_and_text_blocks(tmp_path):
     assert li.description == f"Kaum getragen.\n\n{CONDITION}\n\nPrivatverkauf."
     assert li.contact == {"name": "Sam", "zipcode": "20095", "location": "Hamburg"}
     assert (li.available_from, li.available_until) == (date(2026, 12, 1), date(2027, 3, 31))
-    assert li.shipping and li.shipping_type == "SHIPPING" and li.shipping_cost == 6.19
+    assert li.shipping and li.shipping_type == "SHIPPING" and li.shipping_options == ["DHL_2", "Hermes_Päckchen"]
     assert (li.republish, li.max_republish, li.republish_after_days) == (True, 1, 14)
     assert li.price_query == "Shark Skwal" and li.price_exclude == ["visier"]
     assert li.attributes == {"condition": "like_new"}
@@ -314,3 +314,16 @@ def test_shown_fact_change_stages_a_content_change_hidden_does_not(tmp_path):
     assert content_hash(load_listing(folder, cat)) == before                  # context only: nothing to upload
     _write(folder, {**BASE, "facts": {"condition": {"value": "defect"}, "market_used": {"value": 60}}})
     assert content_hash(load_listing(folder, cat)) != before
+
+
+def test_shipping_takes_packages_of_one_size_not_a_price(tmp_path):
+    from kassist.catalog import shipping_options
+    assert shipping_options({"enabled": True, "options": ["DHL_5", "Hermes_M"]}, True) == ["DHL_5", "Hermes_M"]
+    assert shipping_options({"enabled": False}, True) == []                    # pickup only
+    assert shipping_options({"enabled": True}, False) == []                    # draft: may still be empty
+    for ship, msg in (({"enabled": True, "cost": 5}, "no longer supported"),
+                      ({"enabled": True, "options": ["DHL_2", "DHL_5"]}, "one package size"),
+                      ({"enabled": True, "options": ["UPS_1"]}, "unknown package"),
+                      ({"enabled": True}, "choose at least one package")):
+        with pytest.raises(ValueError, match=msg):
+            shipping_options(ship, True)

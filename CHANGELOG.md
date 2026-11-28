@@ -37,6 +37,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Publishing with shipping failed ("Individual shipping (shipping_costs) is no longer supported"): Kleinanzeigen
+  takes no free shipping price any more. `shipping.cost` is replaced by `shipping.options`, the carrier packages
+  of one size (S: DHL_2, Hermes_Päckchen, Hermes_S · M: DHL_5, Hermes_M · L: DHL_10, DHL_20, DHL_31,5, Hermes_L),
+  ticked in the editor or as defaults in the settings. An old `cost` is refused with a clear message; the AI
+  import turns a stated shipping price into a hint.
 - Closing the app window was never noticed: Chrome rewrites its command line into one space-separated field,
   the check looked for separate arguments. Now both forms count, the test uses Chrome's real form.
 - A tray click opened a second app window; an open window now comes to the front (`wmctrl`, window class

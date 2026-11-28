@@ -61,6 +61,35 @@ class Catalog:
     condition_texts: dict[str, str] = field(default_factory=dict)
 
 
+# Kleinanzeigen takes no free shipping price any more, only these carrier packages (names as kleinanzeigen-bot
+# uses them), all from one size group per ad.
+SHIPPING_SIZES: dict[str, tuple[str, ...]] = {
+    "S": ("DHL_2", "Hermes_Päckchen", "Hermes_S"),
+    "M": ("DHL_5", "Hermes_M"),
+    "L": ("DHL_10", "DHL_20", "DHL_31,5", "Hermes_L"),
+}
+SHIPPING_SIZE_OF = {opt: size for size, opts in SHIPPING_SIZES.items() for opt in opts}
+
+
+def shipping_options(ship: dict[str, Any], approved: bool) -> list[str]:
+    """The packages of a shipping block, checked: known names, one size group, at least one when shipping
+    is offered on an approved item."""
+    if ship.get("cost") not in (None, ""):
+        raise ValueError("shipping.cost is no longer supported by Kleinanzeigen: choose shipping.options "
+                         f"(packages, e.g. {', '.join(SHIPPING_SIZES['S'][:2])})")
+    options = [str(o) for o in ship.get("options") or []]
+    unknown = [o for o in options if o not in SHIPPING_SIZE_OF]
+    if unknown:
+        raise ValueError(f"shipping.options: unknown package(s) {', '.join(unknown)}; "
+                         f"known: {', '.join(SHIPPING_SIZE_OF)}")
+    if len({SHIPPING_SIZE_OF[o] for o in options}) > 1:
+        raise ValueError("shipping.options: only one package size (S, M or L) per ad")
+    if approved and ship.get("enabled") and not options:
+        raise ValueError("shipping.options: choose at least one package before publishing "
+                         "(Kleinanzeigen takes no free shipping price)")
+    return options
+
+
 @dataclass
 class Listing:
     folder: Path
@@ -76,7 +105,7 @@ class Listing:
     seller: str | None = None
     contact: dict[str, Any] = field(default_factory=dict)  # name, zipcode, location, street
     shipping: bool = False
-    shipping_cost: float | None = None
+    shipping_options: list[str] = field(default_factory=list)   # carrier packages, one size group
     available_from: date | None = None
     available_until: date | None = None
     republish: bool = True
@@ -150,7 +179,7 @@ def content_snapshot(listing: Listing) -> dict[str, Any]:
     return {
         "title": listing.title, "description": listing.description, "category": listing.category or "",
         "attributes": dict(sorted(listing.attributes.items())), "price_type": listing.price_type,
-        "shipping": listing.shipping, "shipping_cost": listing.shipping_cost,
+        "shipping": listing.shipping, "shipping_options": listing.shipping_options,
         "contact": dict(sorted(listing.contact.items())),
         "photos": [f"{p.name}:{p.stat().st_size}" if p.exists() else p.name for p in listing.images],
     }
@@ -277,6 +306,7 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
         raise ValueError("category is required before approval (Kleinanzeigen needs one)")
 
     ship = d.get("shipping") or {}
+    options = shipping_options(ship, bool(d.get("approved")))
     rep = d.get("republish") or {}
     check = d.get("price_check") or {}
     return Listing(
@@ -285,7 +315,7 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
         price_type=str(pricing.get("type", "NEGOTIABLE")), category=d.get("category"),
         seller=seller, contact=contact,
         shipping=bool(ship.get("enabled", False)),
-        shipping_cost=float(ship["cost"]) if ship.get("cost") not in (None, "") else None,
+        shipping_options=options if ship.get("enabled") else [],
         available_from=available_from, available_until=available_until,
         republish=bool(rep.get("enabled", True)), republish_after_days=int(rep.get("after_days", 14)),
         max_republish=int(rep.get("max", 2)),

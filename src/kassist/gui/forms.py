@@ -9,7 +9,7 @@ TEXT_FIELDS = ("title", "description", "category", "seller", "pricing.type", "pr
                "location.zipcode", "location.city", "price_check.query", "availability.from", "availability.until")
 INT_FIELDS = ("pricing.start", "pricing.reduce_to", "pricing.min_sale", "pricing.schedule.hold_days", "pricing.schedule.steps",
               "pricing.schedule.every_days", "republish.after_days", "republish.max")
-FLOAT_FIELDS = ("shipping.cost",)
+FLOAT_FIELDS: tuple[str, ...] = ()
 FACT_KEYS = ("condition", "purchase_price", "market_new", "market_used")
 FACT_SHOW_DEFAULT = {"condition": True, "purchase_price": True, "market_new": False, "market_used": False}
 TRI_FIELDS = ("shipping.enabled", "republish.enabled")     # "" = default, "true", "false"
@@ -45,7 +45,7 @@ def _number(raw: str, path: str, kind: type) -> int | float:
 
 def listing_values(form: Mapping[str, str], texts: Iterable[str],
                    photo_order: Iterable[str] = (), photo_skip: Iterable[str] = (),
-                   extra: Mapping[str, list[str]] | None = None) -> dict[str, Any]:
+                   extra: Mapping[str, list[str]] | None = None, shipping: Iterable[str] = ()) -> dict[str, Any]:
     """Form fields (dotted names) to listing.yaml values; empty fields are left out (defaults apply)."""
     values: dict[str, Any] = {"approved": form.get("approved") == "on"}
     order, skip = [n for n in photo_order if n], [n for n in photo_skip if n]
@@ -73,6 +73,9 @@ def listing_values(form: Mapping[str, str], texts: Iterable[str],
         raw = form.get(path) or ""
         if raw in ("true", "false"):
             _put(values, path, raw == "true")
+    packages = [o for o in shipping if o]
+    if packages:                                 # none ticked: the default packages from the settings apply
+        _put(values, "shipping.options", packages)
     facts = _facts_values(form, extra or {})
     if facts:
         values["facts"] = facts
@@ -122,6 +125,7 @@ def listing_form(raw: Mapping[str, Any]) -> dict[str, str]:
         value = _get(raw, path)
         out[path] = "" if value is None else ("true" if value else "false")
     out["approved"] = "on" if raw.get("approved") else ""
+    out["shipping.options"] = list(_get(raw, "shipping.options") or [])
     for key in FACT_KEYS:
         entry = _get(raw, f"facts.{key}") or {}
         out[f"facts.{key}"] = "" if entry.get("value") is None else str(entry["value"])
@@ -181,8 +185,10 @@ def settings_values(form: Mapping[str, str], rows: Mapping[str, list[str]], curr
 
     defaults["pricing"] = {"type": form.get("d.type") or "NEGOTIABLE", "schedule": sched}
     defaults["shipping"] = {"enabled": form.get("d.shipping") == "on"}
-    if (form.get("d.shipping_cost") or "").strip():
-        defaults["shipping"]["cost"] = _number(form["d.shipping_cost"].strip(), "shipping cost", float)
+    packages = [o for o in rows.get("d.shipping_options", []) if o]
+    if packages:
+        from ..catalog import shipping_options
+        defaults["shipping"]["options"] = shipping_options({"options": packages}, False)
     defaults["republish"] = {"enabled": form.get("d.republish") == "on",
                              "after_days": _number(form.get("d.after_days") or "14", "after_days", int),
                              "max": _number(form.get("d.max") or "2", "max", int)}

@@ -180,7 +180,7 @@ def settings_view(settings: Settings) -> dict[str, Any]:
         "blocks": [{"key": k, "text": v} for k, v in (raw.get("text_blocks") or {}).items()],
         "d": {"seller": d.get("seller", ""), "texts": d.get("texts") or [], "type": (d.get("pricing") or {}).get("type", "NEGOTIABLE"),
               "hold_days": sched.get("hold_days", ""), "step": sched.get("step", ""), "every_days": sched.get("every_days", ""),
-              "steps": sched.get("steps", ""), "shipping_cost": (d.get("shipping") or {}).get("cost", ""),
+              "steps": sched.get("steps", ""), "shipping_options": (d.get("shipping") or {}).get("options") or [],
               "shipping": bool((d.get("shipping") or {}).get("enabled")), "republish": bool(rep.get("enabled", True)),
               "after_days": rep.get("after_days", 14), "max": rep.get("max", 2)},
         "l": {"max_publish": lim.get("max_publish", 3), "max_actions": lim.get("max_actions", 8),

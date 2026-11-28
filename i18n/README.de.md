@@ -97,7 +97,7 @@ pricing:
   schedule: {hold_days: 14, steps: 3, every_days: 7}   # 3 gleiche Senkungen; oder step: "5" / "10%"
 availability: {from: 2026-12-01, until: 2027-03-31}   # nicht vor ... einstellen / nach ... zurückziehen
 location: {zipcode: "20095", city: Hamburg}       # überschreibt den Ort des Verkäufers
-shipping: {enabled: true, cost: 6.19}
+shipping: {enabled: true, options: [DHL_2, Hermes_Päckchen]}   # Pakete einer Größe: S, M oder L
 republish: {enabled: true, after_days: 14, max: 2}
 price_check: {query: DJI Mini 2 Fly More, exclude: [akku]}
 category: Elektronik > PC-Zubehör & Software   # vor der Freigabe Pflicht

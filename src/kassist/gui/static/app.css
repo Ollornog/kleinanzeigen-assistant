@@ -171,3 +171,6 @@ form.ka-inline { display: inline; }
 .ka-nowrap { flex-wrap: nowrap; }
 .ka-facts .ka-bar { margin: 0; }
 .ka-facts select { width: 100%; }
+.ka-packages { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; }
+.ka-packages > .ka-muted { min-width: 4.5rem; }
+.ka-wide { grid-column: 1 / -1; }

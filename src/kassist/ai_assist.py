@@ -180,10 +180,10 @@ def extract_listing(complete: Complete, text: str, folder: str) -> tuple[dict[st
     shipping: dict[str, Any] = {}
     if isinstance(data.get("shipping"), bool):
         shipping["enabled"] = data["shipping"]
-    if data.get("shipping_cost") is not None:
+    if data.get("shipping_cost") is not None:       # Kleinanzeigen takes packages, not a price: only a hint
         cost = _stated(data["shipping_cost"], text)
         if cost is not None:
-            shipping["cost"] = cost
+            hints.append(f"Versandkosten {cost} € im Text – passendes Versandpaket wählen (S, M oder L)")
     if shipping:
         fields["shipping"] = shipping
     facts: dict[str, Any] = {}

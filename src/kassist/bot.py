@@ -71,10 +71,11 @@ def write_ad(settings: Settings, listing: Listing, price: int, active: bool) -> 
     })
     if listing.category:
         ad["category"] = listing.category
-    if listing.shipping and listing.shipping_cost is not None:
-        ad["shipping_costs"] = listing.shipping_cost
+    ad.pop("shipping_costs", None)              # no longer accepted by Kleinanzeigen / the bot
+    if listing.shipping_options:
+        ad["shipping_options"] = list(listing.shipping_options)
     else:
-        ad.pop("shipping_costs", None)
+        ad.pop("shipping_options", None)
     path.write_text(yaml.safe_dump(ad, allow_unicode=True, sort_keys=False, width=100), encoding="utf-8")
     return path
 

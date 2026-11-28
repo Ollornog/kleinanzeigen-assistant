@@ -49,7 +49,7 @@ location:                  # overrides the seller's location / abweichender Ort
 
 shipping:
   enabled:                 # shipping offered / Versand ja/nein (false)
-  cost:                    # EUR
+  options:                 # packages, one size: S DHL_2 Hermes_Päckchen Hermes_S | M DHL_5 Hermes_M | L DHL_10 DHL_20 DHL_31,5 Hermes_L
 
 republish:
   enabled:                 # publish again after expiry / nach Ablauf neu einstellen (true)

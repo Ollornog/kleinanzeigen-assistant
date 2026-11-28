@@ -40,6 +40,7 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
     cache = TTLCache()
     app.state.cache = cache
     asset_version = str(max((f.stat().st_mtime_ns for f in (HERE / "static").rglob("*") if f.is_file()), default=0))[-10:]
+    env.globals["shipping_sizes"] = catalog.SHIPPING_SIZES  # package choice in the item editor and settings
     env.globals["v"] = asset_version              # ?v=… on static links: a new version is fetched after an update
     boot = str(time.time_ns())                    # this server run: an open window reloads when it changes
     env.globals["boot"] = boot
@@ -136,7 +137,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             values = forms.listing_values({k: str(v) for k, v in form.items()}, [str(t) for t in form.getlist("texts")],
                                           [str(n) for n in form.getlist("photos.order")],
                                           [str(n) for n in form.getlist("photos.skip")],
-                                          {k: [str(v) for v in form.getlist(k)] for k in ("fx.label", "fx.value", "fx.show")})
+                                          {k: [str(v) for v in form.getlist(k)] for k in ("fx.label", "fx.value", "fx.show")},
+                                          [str(o) for o in form.getlist("shipping.options")])
             catalog.save_listing(folder, values, settings.catalog())
         except ValueError as exc:
             return back(f"/items/{quote(key)}", str(exc), "destructive")
@@ -446,7 +448,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
     async def save_settings(request: Request):
         form = await request.form()
         rows = {k: [str(v) for v in form.getlist(k)] for k in
-                ("seller.key", "seller.name", "seller.zipcode", "seller.city", "block.key", "block.text", "d.texts")}
+                ("seller.key", "seller.name", "seller.zipcode", "seller.city", "block.key", "block.text", "d.texts",
+                 "d.shipping_options")}
         try:
             raw = forms.settings_values({k: str(v) for k, v in form.items()}, rows, settings.raw)
             key = str(form.get("llm.key") or "").strip()
@@ -465,7 +468,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         """Save the form first (key, provider, model), then ask the model for a one-word answer."""
         form = await request.form()
         rows = {k: [str(v) for v in form.getlist(k)] for k in
-                ("seller.key", "seller.name", "seller.zipcode", "seller.city", "block.key", "block.text", "d.texts")}
+                ("seller.key", "seller.name", "seller.zipcode", "seller.city", "block.key", "block.text", "d.texts",
+                 "d.shipping_options")}
         try:
             raw = forms.settings_values({k: str(v) for k, v in form.items()}, rows, settings.raw)
             key = str(form.get("llm.key") or "").strip()

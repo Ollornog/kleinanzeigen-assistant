@@ -143,7 +143,7 @@ def test_bot_ad_file_carries_contact_shipping_attributes_and_keeps_bot_fields(en
     from kassist.catalog import Catalog, load_listing
     add_item(src, "Helm")
     raw = yaml.safe_load((src / "Helm" / "listing.yaml").read_text())
-    raw.update({"seller": "d", "texts": ["legal"], "shipping": {"enabled": True, "cost": 6.19},
+    raw.update({"seller": "d", "texts": ["legal"], "shipping": {"enabled": True, "options": ["DHL_5", "Hermes_M"]},
                 "attributes": {"condition": "like_new"}, "category": "161/278"})
     (src / "Helm" / "listing.yaml").write_text(yaml.safe_dump(raw))
     cat = Catalog(sellers={"d": {"name": "Alex", "location": {"zipcode": "10115", "city": "Berlin"}}},
@@ -152,7 +152,8 @@ def test_bot_ad_file_carries_contact_shipping_attributes_and_keeps_bot_fields(en
     path = bot.write_ad(settings, li, 44, active=True)
     ad = yaml.safe_load(path.read_text())
     assert ad["contact"] == {"name": "Alex", "zipcode": "10115", "location": "Berlin"}
-    assert (ad["shipping_type"], ad["shipping_costs"], ad["price"]) == ("SHIPPING", 6.19, 44)
+    assert (ad["shipping_type"], ad["shipping_options"], ad["price"]) == ("SHIPPING", ["DHL_5", "Hermes_M"], 44)
+    assert "shipping_costs" not in ad
     assert ad["special_attributes"] == {"condition": "like_new"} and ad["category"] == "161/278"
     assert ad["description"].endswith("Privatverkauf.")
     ad["id"] = 4711
@@ -160,7 +161,7 @@ def test_bot_ad_file_carries_contact_shipping_attributes_and_keeps_bot_fields(en
     raw["shipping"] = {"enabled": False}
     (src / "Helm" / "listing.yaml").write_text(yaml.safe_dump(raw))
     ad = yaml.safe_load(bot.write_ad(settings, load_listing(src / "Helm", cat), 40, active=False).read_text())
-    assert ad["id"] == 4711 and ad["shipping_type"] == "PICKUP" and "shipping_costs" not in ad
+    assert ad["id"] == 4711 and ad["shipping_type"] == "PICKUP" and "shipping_costs" not in ad and "shipping_options" not in ad
 
 
 def test_withdraw_after_availability_window(env):

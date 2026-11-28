@@ -82,7 +82,7 @@ def test_editor_save_round_trips_all_fields_and_keeps_market(gui):
             "texts": ["legal"], "seller": "alex", "category": "Auto, Rad & Boot > Motorradteile",
             "pricing.start": "110", "pricing.reduce_to": "95", "pricing.min_sale": "90", "pricing.type": "FIXED",
             "pricing.schedule.step": "10%", "fixed_step": "on", "availability.until": "2027-03-31", "shipping.enabled": "true",
-            "shipping.cost": "6,19", "republish.enabled": "false", "price_check.exclude": "visier, pinlock",
+            "shipping.options": ["DHL_2", "Hermes_S"], "republish.enabled": "false", "price_check.exclude": "visier, pinlock",
             "attributes": "condition: like_new"}
     r = c.post("/items/Helm", data=form, follow_redirects=False)
     assert r.status_code == 303
@@ -91,13 +91,13 @@ def test_editor_save_round_trips_all_fields_and_keeps_market(gui):
     assert data["approved"] is True and data["description"] == "Zeile 1\n\nZeile 3\n"
     assert data["pricing"] == {"start": 110, "reduce_to": 95, "min_sale": 90, "type": "FIXED",
                                "schedule": {"hold_days": None, "steps": None, "step": "10%", "every_days": None}}
-    assert data["shipping"] == {"enabled": True, "cost": 6.19} and data["republish"]["enabled"] is False
+    assert data["shipping"] == {"enabled": True, "options": ["DHL_2", "Hermes_S"]} and data["republish"]["enabled"] is False
     assert data["price_check"]["exclude"] == ["visier", "pinlock"] and data["attributes"] == {"condition": "like_new"}
     assert data["market"][0]["median"] == 90 and text.count(catalog.MARKET_MARKER) == 1
     li = catalog.load_listing(src / "Helm", settings.catalog())
     assert li.approved and li.schedule.hold_days == 14 and li.description.endswith("Privatverkauf.")
     page = c.get("/items/Helm", headers=DE).text
-    assert 'value="110"' in page and "6.19" in page and "visier, pinlock" in page
+    assert 'value="110"' in page and 'value="Hermes_S" checked' in page and "visier, pinlock" in page
 
 
 def test_editor_rejects_invalid_values_without_writing(gui):
@@ -646,3 +646,18 @@ def test_open_window_reloads_after_a_restart_but_not_over_unsaved_edits(gui):
     assert boot and c.get("/status").json()["boot"] == boot          # same run: no reload
     assert "s.boot !== box.dataset.boot && !(window.kaDirty && window.kaDirty())) { location.reload()" in page
     assert "window.kaDirty = () => dirty;" in c.get("/static/item.js").text
+
+
+def test_shipping_packages_in_editor_and_settings(gui):
+    c, settings, src, cfg_path = gui
+    page = c.get("/items/Helm", headers=DE).text
+    assert 'name="shipping.options" value="DHL_2"' in page and "DHL 31,5 kg" in page and "Versandpakete" in page
+    assert "shipping.cost" not in page
+    base = {"title": "Shark Helm Größe S", "description": "x", "pricing.start": "100", "shipping.enabled": "true"}
+    r = c.post("/items/Helm", data=base | {"shipping.options": ["DHL_2", "DHL_5"]}, headers=DE)
+    assert "one package size" in r.text                                       # mixed sizes refused
+    c.post("/items/Helm", data=base | {"shipping.options": ["Hermes_L"]})
+    page = c.get("/items/Helm").text
+    assert 'value="Hermes_L" checked' in page and 'value="DHL_10" checked' not in page
+    sp = c.get("/settings", headers=DE).text
+    assert 'name="d.shipping_options" value="Hermes_Päckchen"' in sp
