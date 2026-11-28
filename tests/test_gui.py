@@ -747,3 +747,18 @@ def test_sell_directly_needs_a_package_and_goes_to_the_bot(gui):
     li = catalog.load_listing(src / "Helm", settings.catalog())
     assert li.sell_directly and yaml.safe_load(bot.write_ad(settings, li, 100, True).read_text())["sell_directly"] is True
     assert 'id="f-sell_directly"' in c.get("/items/Helm", headers=DE).text
+
+
+def test_default_packages_are_ticked_when_the_item_has_none(gui):
+    c, settings, src, cfg_path = gui
+    raw = dict(settings.raw)
+    raw["listing_defaults"] = {**raw["listing_defaults"], "shipping": {"enabled": True, "options": ["DHL_5", "Hermes_M"]}}
+    config.save(raw, cfg_path)
+    settings.raw = config.load(cfg_path).raw
+    page = c.get("/items/Helm", headers=DE).text
+    assert 'value="DHL_5" checked' in page and 'value="Hermes_M" checked' in page and 'value="DHL_2" checked' not in page
+    assert '<option value="true" selected>ja</option>' in page.split('id="f-shipping.enabled"', 1)[1].split("</select>", 1)[0]
+    c.post("/items/Helm", data={"title": "Shark Helm Größe S", "description": "x", "pricing.start": "100",
+                                "shipping.enabled": "true", "shipping.options": ["DHL_2"]})
+    page = c.get("/items/Helm", headers=DE).text                                 # the item's own choice wins
+    assert 'value="DHL_2" checked' in page and 'value="DHL_5" checked' not in page

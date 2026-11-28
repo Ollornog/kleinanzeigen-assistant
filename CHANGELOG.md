@@ -43,7 +43,7 @@ All notable changes to this project are documented here. The format follows
   works: Chrome grabs the focus on every appear/restore, kassist hands it straight back to the window that had it
   (X11: xprop/wmctrl). When a person is needed (login, captcha, "show browser") it still comes to the front.
 - The editor shows the values from the settings (shipping, publish again, price type, seller) instead of
-  "default"; saving writes them into the item.
+  "default" – including the default shipping packages; saving writes them into the item.
 - Item page: a price card on the right above the market (start price large, reduce-to and minimum with €,
   reference prices own/new/median with their "in the text" tick, shipping and packages); the left card keeps the
   price schedule, the place card only the place.

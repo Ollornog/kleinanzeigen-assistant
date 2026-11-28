@@ -109,6 +109,8 @@ def with_defaults(form: dict[str, Any], defaults: dict[str, Any]) -> dict[str, A
     for path, value in pick.items():
         if form.get(path, "") == "":
             form[path] = "true" if value else "false"
+    if not form.get("shipping.options"):          # packages: the default ones are ticked, like any default
+        form["shipping.options"] = list((defaults.get("shipping") or {}).get("options") or [])
     if not form.get("pricing.type"):
         form["pricing.type"] = (defaults.get("pricing") or {}).get("type") or "NEGOTIABLE"
     if not form.get("seller") and defaults.get("seller"):
