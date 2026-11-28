@@ -222,19 +222,19 @@ def _jpeg(color=(200, 10, 10)):
 def test_editor_has_action_card_help_plan_and_categories(gui):
     c, settings, src, _ = gui
     page = c.get("/items/Helm", headers=DE).text
-    assert 'class="ka-actions-grid"' in page and "Speichern" in page and 'data-approve="on"' in page
-    assert "Anzeige aufgeben</button>" in page and 'data-confirm="Artikel freigeben und die Anzeige' in page
+    assert 'class="ka-actions-grid"' in page and "Speichern" in page and "data-approve" not in page   # no approve toggle
+    assert "Anzeige aufgeben</button>" in page and 'data-confirm="Anzeige jetzt bei Kleinanzeigen einstellen?' in page
     assert 'aria-label="Kleinanzeigen"' in page and 'aria-label="kassist"' in page      # two action rows
-    assert "Pflicht vor der Freigabe" in page and "Preisverlauf" in page and "Ende der Senkung" in page
+    assert "Pflicht vor dem Aufgeben" in page and "Preisverlauf" in page and "Ende der Senkung" in page
     assert '<script type="application/json" id="cat-data">' in page and "PC-Zub" in page
     assert 'class="ka-about"' in page and "github.com/Ollornog" in page and "/static/icon.svg" in page
-    # approve button = hidden field + submit
+    # approved in listing.yaml (no toggle in the page any more)
     c.post("/items/Helm", data={"approved": "on", "title": "Shark Helm Größe S", "description": "x",
                                 "pricing.start": "100", "category": "Auto, Rad & Boot > Motorradteile & Zubehör"})
     page = c.get("/items/Helm", headers=DE).text
-    assert "Freigegeben</button>" in page and "Anzeige aufgeben</button>" in page
-    assert 'data-confirm="Artikel freigeben' not in page                                # approved: no extra question
-    assert 'aria-pressed="true"><svg data-icon-lu="check"' in page and 'data-icon-lu="trash"' in page
+    assert "Anzeige aufgeben</button>" in page
+    assert 'data-confirm="Anzeige jetzt' not in page                                    # approved (yaml): no extra question
+    assert 'data-icon-lu="trash"' in page and 'data-icon-lu="archive"' in page
 
 
 def test_photo_order_cover_and_skip_saved_with_form(gui):
@@ -332,9 +332,11 @@ def test_staged_changes_banner_and_approve_button(gui):
     store.close()
     page = c.get("/items/Helm", headers=DE).text
     assert "noch nicht übertragen" in page and "Geändert: Titel" in page and "Änderungen übertragen</button>" in page
-    c.post("/items/Helm/approve-changes")
+    store = Store(settings.db_path)                       # approved but not sent yet (e.g. the send failed)
+    engine.approve_changes(settings, store, "Helm")
+    store.close()
     page = c.get("/items/Helm", headers=DE).text
-    assert "Änderungen freigegeben" in page
+    assert "sie gehen mit dem nächsten Sync raus" in page
 
 
 from kassist.state import ItemState  # noqa: E402

@@ -277,19 +277,6 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         finally:
             st.close()
 
-    @app.post("/items/{key}/approve-changes")
-    def approve_changes(key: str):
-        if folder_of(key) is None:
-            return back("/", "unknown item", "destructive")
-        st = store()
-        try:
-            engine.approve_changes(settings, st, key)
-            return back(f"/items/{quote(key)}", "@ok.changes", "success")
-        except Exception as exc:  # noqa: BLE001
-            return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
-        finally:
-            st.close()
-
     @app.post("/items/{key}/photos/capture")
     async def capture_photo(key: str, file: UploadFile = File(...)):
         """A photo from the camera dialog, saved as cam-<date>-<time>.jpg next to the others."""

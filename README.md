@@ -134,7 +134,7 @@ The item page has two rows of actions. **Kleinanzeigen**: one button that change
 (publish ad – approving the item first if needed –, send changes, apply price, list again, or sync when
 nothing is due), reserve ⇄ resume (on Kleinanzeigen reserved = paused), sold … (sale price and note: the
 ad goes, the folder moves to `verkauft/` with a `sale.yaml`), delete ad (the item stays). **kassist**:
-save, approve ⇄ approved, archive (folder to `archiv/`), delete (folder to `.papierkorb/`); both delete an
+save, archive (folder to `archiv/`), delete (folder to `.papierkorb/`); both delete an
 online ad first. `verkauft/` and `archiv/` are never listed as items; move a folder back to restore it.
 Confirmations are dialogs in the page, not browser pop-ups.
 

@@ -11,13 +11,6 @@
   form.addEventListener('change', markDirty);
   form.addEventListener('submit', () => { dirty = false; });
 
-  // Approve / withdraw approval: set the field and save everything in one go.
-  document.querySelectorAll('[data-approve]').forEach((btn) => btn.addEventListener('click', () => {
-    document.getElementById('approved').value = btn.dataset.approve;
-    dirty = false;
-    form.requestSubmit();
-  }));
-
   // Buttons that leave the page: warn about unsaved edits. Risky ones carry data-confirm, which the
   // C22 dialog asks in the page (no browser confirm on top).
   // Unsaved edits: the same in-page dialog, then the click goes through.

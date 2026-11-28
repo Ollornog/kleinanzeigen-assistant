@@ -9,8 +9,9 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Item actions in two rows: **Kleinanzeigen** (one state button: publish ad / send changes / apply price /
-  list again / sync; reserve ⇄ resume; sold …; delete ad) and **kassist** (save, approve ⇄ approved, archive,
-  delete). "Publish ad" approves an unapproved item first; "List again" brings a withdrawn or sold item back.
+  list again / sync; reserve ⇄ resume; sold …; delete ad) and **kassist** (save, archive, delete). The approve
+  toggle is gone: "Publish ad" approves and publishes in one step (`approved: true` in listing.yaml still queues an
+  item for the next sync); "List again" brings a withdrawn or sold item back.
 - Sold …: sale price and note; the ad is deleted, the folder moves to `<items>/verkauft/<name>` with a
   `sale.yaml` (sale price, note, date, title, ad id).
 - Archive: folder to `<items>/archiv/<name>`. `verkauft/` and `archiv/` are never listed as items.

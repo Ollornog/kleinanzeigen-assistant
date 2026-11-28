@@ -135,8 +135,7 @@ Die Artikelseite hat zwei Knopfreihen. **Kleinanzeigen**: ein Knopf, der sich na
 (Anzeige aufgeben – gibt vorher frei, falls nötig –, Änderungen übertragen, Preis anpassen, wieder
 einstellen oder Abgleichen, wenn nichts fällig ist), Reservieren ⇄ Fortsetzen (bei Kleinanzeigen ist
 reserviert = pausiert), Verkauft … (Verkaufspreis und Bemerkung: Die Anzeige geht, der Ordner wandert nach
-`verkauft/` mit einer `sale.yaml`), Anzeige löschen (der Artikel bleibt). **kassist**: Speichern,
-Freigeben ⇄ Freigegeben, Archivieren (Ordner nach `archiv/`), Löschen (Ordner nach `.papierkorb/`); beide
+`verkauft/` mit einer `sale.yaml`), Anzeige löschen (der Artikel bleibt). **kassist**: Speichern, Archivieren (Ordner nach `archiv/`), Löschen (Ordner nach `.papierkorb/`); beide
 löschen eine Online-Anzeige vorher. `verkauft/` und `archiv/` erscheinen nie als Artikel; zum
 Wiederherstellen den Ordner zurückschieben. Rückfragen sind Dialoge in der Seite, keine Browser-Meldungen.
 

@@ -52,11 +52,6 @@
       <span class="ka-actlabel">{{ t['grp.local'] }}</span>
       {% if vm.has_listing %}
       <button class="btn" form="listing-form" title="{{ t['x.save'] }}">{{ icon('save') }}{{ t['tb.save'] }}</button>
-      {% if vm.form.approved %}
-      <button type="button" class="btn" data-variant="outline" data-approve="" title="{{ t['x.unapprove'] }}" aria-pressed="true">{{ icon('check') }}{{ t['tb.approved_on'] }}</button>
-      {% else %}
-      <button type="button" class="btn" data-variant="secondary" data-approve="on" title="{{ t['x.approve'] }}" aria-pressed="false">{{ icon('check') }}{{ t['tb.approve'] }}</button>
-      {% endif %}
       {% endif %}
       <button class="btn" data-variant="outline" form="f-archive" data-guard data-confirm="{{ t['cf.archive'] }}" title="{{ t['x.archive'] }}">{{ icon('archive') }}{{ t['tb.archive'] }}</button>
       <button class="btn" data-variant="destructive" form="f-trash" data-guard data-confirm="{{ t['cf.trash'] }}" data-confirm-variant="destructive" title="{{ t['x.trash'] }}">{{ icon('trash') }}{{ t['tb.trash'] }}</button>
@@ -100,7 +95,6 @@
 </section></div>
 {% else %}
 
-<form id="f-approve-changes" method="post" action="{{ base }}/approve-changes" hidden></form>
 <form id="f-upload" method="post" action="{{ base }}/photos" enctype="multipart/form-data" hidden></form>
 <form id="f-prices" method="post" action="{{ base }}/prices" hidden></form>
 
