@@ -10,6 +10,7 @@
   form.addEventListener('input', markDirty);
   form.addEventListener('change', markDirty);
   form.addEventListener('submit', () => { dirty = false; });
+  window.kaDirty = () => dirty;     // base.html: no automatic reload over unsaved edits
 
   // Buttons that leave the page: warn about unsaved edits. Risky ones carry data-confirm, which the
   // C22 dialog asks in the page (no browser confirm on top).

@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
   "Sold …" only while the ad is online (a private sale without an ad: archive).
 - The state button is a tile like New/Sync in the sidebar (icon above, one word per line); the back button
   on the item page is an arrow only (name as tooltip and `aria-label`).
+- An open app window reloads itself when kassist was restarted (e.g. after an update), unless edits are unsaved;
+  `/status` carries the server run (`boot`).
 - Delete (trash) and archive delete an online ad first instead of refusing; the trash button moved from the
   page foot into the kassist row.
 - CI: kit 0.73.0 checks unused dependencies in `scripts/check.sh`; `kleinanzeigen-bot` (run as a CLI, never imported)

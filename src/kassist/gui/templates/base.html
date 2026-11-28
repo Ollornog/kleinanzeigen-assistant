@@ -16,7 +16,7 @@
 <div class="ka-shell">
   <nav class="ka-nav">
     <a class="ka-brand" href="/" style="color:inherit;text-decoration:none"><img src="/static/icon.svg" alt="">{{ t['app'] }}</a>
-    <div class="ka-bigbtns" id="sync" data-running="{{ sync.running or '' }}"
+    <div class="ka-bigbtns" id="sync" data-running="{{ sync.running or '' }}" data-boot="{{ boot }}"
          data-t-running="{{ t['sync.running'] }}" data-t-last="{{ t['sync.last'] }}" data-t-next="{{ t['sync.next'] }}" data-t-off="{{ t['sync.off'] }}">
       <button type="button" class="btn ka-bigbtn" data-variant="outline" title="{{ t['items.new'] }}" aria-label="{{ t['items.new'] }}"
               onclick="document.getElementById('new-item').showModal()">
@@ -72,6 +72,8 @@
   const btn = box.querySelector('form[action="/sync"] button');
   let wasRunning = !!box.dataset.running;
   const tick = () => fetch('/status').then((r) => r.json()).then((s) => {
+    // kassist was restarted (e.g. after an update): show the new version, unless edits are unsaved
+    if (s.boot && s.boot !== box.dataset.boot && !(window.kaDirty && window.kaDirty())) { location.reload(); return; }
     btn.disabled = !!s.running;
     btn.toggleAttribute('data-spin', !!s.running);
     label.textContent = s.running ? box.dataset.tRunning

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
     app.state.cache = cache
     asset_version = str(max((f.stat().st_mtime_ns for f in (HERE / "static").rglob("*") if f.is_file()), default=0))[-10:]
     env.globals["v"] = asset_version              # ?v=… on static links: a new version is fetched after an update
+    boot = str(time.time_ns())                    # this server run: an open window reloads when it changes
+    env.globals["boot"] = boot
 
     def scanned() -> list:
         def scan() -> list:
@@ -400,7 +403,7 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
 
     @app.get("/status")
     def status():
-        return JSONResponse(sched.status())
+        return JSONResponse(sched.status() | {"boot": boot})
 
     @app.get("/ping")
     def ping():

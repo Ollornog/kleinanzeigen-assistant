@@ -637,3 +637,12 @@ def test_portal_button_replaces_itself_by_state(gui):
     page = c.get("/items/Helm", headers=DE).text                                # play replaces pause
     assert 'aria-label="Fortsetzen"' in page and 'aria-label="Reservieren"' not in page
     assert "disabled" not in sold_btn(page) and 'class="btn ka-bigbtn ka-state"' in page
+
+
+def test_open_window_reloads_after_a_restart_but_not_over_unsaved_edits(gui):
+    c, *_ = gui
+    page = c.get("/items/Helm").text
+    boot = page.split('data-boot="', 1)[1].split('"', 1)[0]
+    assert boot and c.get("/status").json()["boot"] == boot          # same run: no reload
+    assert "s.boot !== box.dataset.boot && !(window.kaDirty && window.kaDirty())) { location.reload()" in page
+    assert "window.kaDirty = () => dirty;" in c.get("/static/item.js").text
