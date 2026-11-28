@@ -57,6 +57,8 @@ shipping:
   enabled:                 # shipping offered / Versand ja/nein (false)
   options:                 # packages, one size: S DHL_2 Hermes_Päckchen Hermes_S | M DHL_5 Hermes_M | L DHL_10 DHL_20 DHL_31,5 Hermes_L
 
+sell_directly:             # "Direkt kaufen": buyer pays via Kleinanzeigen, buyer protection, your price applies (false)
+
 republish:
   enabled:                 # publish again after expiry / nach Ablauf neu einstellen (true)
   after_days:              # wait after expiry / Wartezeit nach Ablauf (14)

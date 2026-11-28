@@ -13,7 +13,7 @@
 <div class="field" role="group">
   <label for="f-{{ name }}">{{ t[label] }}</label>
   <select class="select" id="f-{{ name }}" name="{{ name }}">
-    {% for v, k in [('', 'opt.default'), ('true', 'opt.yes'), ('false', 'opt.no')] %}
+    {% for v, k in [('true', 'opt.yes'), ('false', 'opt.no')] %}
     <option value="{{ v }}"{% if vm.form[name] == v %} selected{% endif %}>{{ t[k] }}</option>{% endfor %}
   </select>
   {% if hint %}<p>{{ t[hint] }}</p>{% endif %}
@@ -154,7 +154,7 @@
     </div>
     <script type="application/json" id="cat-data">{{ vm.categories|tojson }}</script>
     <div class="field" role="group"><label for="f-seller">{{ t['f.seller'] }}</label>
-      <select class="select" id="f-seller" name="seller"><option value="">{{ t['opt.default'] }}{% if vm.default_seller %} ({{ vm.default_seller }}){% endif %}</option>
+      <select class="select" id="f-seller" name="seller">{% if not vm.form.seller %}<option value="">–</option>{% endif %}
         {% for s in vm.sellers %}<option value="{{ s }}"{% if vm.form.seller == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>
       <p>{{ t['h.seller'] }}</p></div>
   </section></div>
@@ -162,7 +162,7 @@
   <div class="card"><header><h2 class="card-title">{{ t['sec.plan'] }}</h2></header><section class="ka-stack">
     <div class="ka-grid">
       <div class="field" role="group"><label for="f-type">{{ t['f.type'] }}</label>
-        <select class="select" id="f-type" name="pricing.type"><option value="">{{ t['opt.default'] }}</option>
+        <select class="select" id="f-type" name="pricing.type">
           {% for v in ['NEGOTIABLE', 'FIXED', 'GIVE_AWAY'] %}<option value="{{ v }}"{% if vm.form['pricing.type'] == v %} selected{% endif %}>{{ t['type.' ~ v] }}</option>{% endfor %}</select>
         <p>{{ t['h.type'] }}</p></div>
       {{ text('pricing.schedule.hold_days', 'f.hold_days', 'h.hold_days', type='number') }}
@@ -253,6 +253,7 @@
         {%- for o in opts %} <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
       {%- endfor %}
       <p>{{ t['h.packages'] }}</p></div>
+    {{ tri('sell_directly', 'f.sell_directly', 'h.sell_directly') }}
   </section></div>
 
   <div class="card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">

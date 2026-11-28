@@ -80,7 +80,7 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
                         for k, v in (("true", True), ("false", False))],
         "extra_facts": list(((raw.get("facts") or {}).get("extra") or [])) + [{"label": "", "value": "", "show": True}],
         "last_median": next((m.get("median") for m in raw.get("market") or [] if isinstance(m, dict) and m.get("median")), None),
-        "form": forms.listing_form(raw, fact_show(defaults)), "texts": [{"key": k, "text": v, "checked": k in texts_checked}
+        "form": with_defaults(forms.listing_form(raw, fact_show(defaults)), defaults), "texts": [{"key": k, "text": v, "checked": k in texts_checked}
                                                     for k, v in cat.text_blocks.items()],
         "sellers": sorted(cat.sellers), "default_seller": defaults.get("seller") or "",
         "placeholders": _placeholders(listing, defaults),
@@ -98,6 +98,22 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
         "market": raw.get("market") or [],
         "next": "; ".join(f"{a.kind} {a.price} €" for a in actions),
     }
+
+
+def with_defaults(form: dict[str, Any], defaults: dict[str, Any]) -> dict[str, Any]:
+    """Fields the item leaves open show the value the settings give, so the editor never says "default";
+    saving writes that value into the item."""
+    pick = {"shipping.enabled": bool((defaults.get("shipping") or {}).get("enabled", False)),
+            "republish.enabled": bool((defaults.get("republish") or {}).get("enabled", True)),
+            "sell_directly": bool(defaults.get("sell_directly", False))}
+    for path, value in pick.items():
+        if form.get(path, "") == "":
+            form[path] = "true" if value else "false"
+    if not form.get("pricing.type"):
+        form["pricing.type"] = (defaults.get("pricing") or {}).get("type") or "NEGOTIABLE"
+    if not form.get("seller") and defaults.get("seller"):
+        form["seller"] = str(defaults["seller"])
+    return form
 
 
 def fact_show(defaults: dict[str, Any]) -> dict[str, bool]:
@@ -190,7 +206,7 @@ def settings_view(settings: Settings) -> dict[str, Any]:
         "d": {"seller": d.get("seller", ""), "texts": d.get("texts") or [], "fact_show": fact_show(d), "type": (d.get("pricing") or {}).get("type", "NEGOTIABLE"),
               "hold_days": sched.get("hold_days", ""), "step": sched.get("step", ""), "every_days": sched.get("every_days", ""),
               "steps": sched.get("steps", ""), "shipping_options": (d.get("shipping") or {}).get("options") or [],
-              "shipping": bool((d.get("shipping") or {}).get("enabled")), "republish": bool(rep.get("enabled", True)),
+              "shipping": bool((d.get("shipping") or {}).get("enabled")), "sell_directly": bool(d.get("sell_directly")), "republish": bool(rep.get("enabled", True)),
               "after_days": rep.get("after_days", 14), "max": rep.get("max", 2)},
         "l": {"max_publish": lim.get("max_publish", 3), "max_actions": lim.get("max_actions", 8),
               "pause_min": pause[0], "pause_max": pause[1]},

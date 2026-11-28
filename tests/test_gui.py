@@ -721,3 +721,29 @@ def test_publish_or_send_button_saves_the_form_first(gui, monkeypatch):
     assert seen == ["Shark Helm Größe M"] and "published" in r.text            # saved before the run
     r = c.post("/items/Helm", data=form | {"title": ""})                         # invalid: nothing is sent
     assert seen == ["Shark Helm Größe M"]
+
+
+def test_editor_shows_default_values_instead_of_default(gui):
+    c, settings, src, cfg_path = gui
+    page = c.get("/items/Helm", headers=DE).text
+    assert ">Vorgabe<" not in page and "Vorgabe (" not in page
+    assert '<option value="false" selected>nein</option>' in page.split('id="f-shipping.enabled"', 1)[1].split("</select>", 1)[0]
+    assert '<option value="true" selected>ja</option>' in page.split('id="f-republish.enabled"', 1)[1].split("</select>", 1)[0]
+    assert '<option value="NEGOTIABLE" selected>' in page.split('id="f-type"', 1)[1].split("</select>", 1)[0]
+    assert '<option value="alex" selected>alex</option>' in page                 # the default seller, preselected
+
+
+def test_sell_directly_needs_a_package_and_goes_to_the_bot(gui):
+    from kassist import bot
+    c, settings, src, _ = gui
+    base = {"title": "Shark Helm Größe S", "description": "x", "pricing.start": "100", "approved": "on",
+            "category": "Auto, Rad & Boot > Motorradteile & Zubehör", "sell_directly": "true"}
+    r = c.post("/items/Helm", data=base | {"shipping.enabled": "false"}, headers=DE)
+    assert "sell_directly (Direkt kaufen) needs shipping with at least one package" in r.text
+    r = c.post("/items/Helm", data=base | {"shipping.enabled": "true", "shipping.options": ["DHL_2"], "pricing.type": "GIVE_AWAY"},
+               headers=DE)
+    assert "sell_directly (Direkt kaufen) needs a fixed price or VB" in r.text   # the error, not the hint
+    c.post("/items/Helm", data=base | {"shipping.enabled": "true", "shipping.options": ["DHL_2"], "pricing.type": "FIXED"})
+    li = catalog.load_listing(src / "Helm", settings.catalog())
+    assert li.sell_directly and yaml.safe_load(bot.write_ad(settings, li, 100, True).read_text())["sell_directly"] is True
+    assert 'id="f-sell_directly"' in c.get("/items/Helm", headers=DE).text

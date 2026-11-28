@@ -72,6 +72,7 @@ def write_ad(settings: Settings, listing: Listing, price: int, active: bool) -> 
     if listing.category:
         ad["category"] = listing.category
     ad.pop("shipping_costs", None)              # no longer accepted by Kleinanzeigen / the bot
+    ad["sell_directly"] = bool(listing.sell_directly and listing.shipping_options)
     if listing.shipping_options:
         ad["shipping_options"] = list(listing.shipping_options)
     else:

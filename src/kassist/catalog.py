@@ -25,7 +25,8 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_IMAGES = 20  # Kleinanzeigen allows up to 20 photos per ad (private accounts)
 MAX_TITLE = 65
 TOP_LEVEL = {"approved", "title", "description", "category", "seller", "texts", "pricing", "availability",
-             "location", "shipping", "republish", "price_check", "attributes", "photos", "market", "facts"}
+             "location", "shipping", "republish", "price_check", "attributes", "photos", "market", "facts",
+             "sell_directly"}
 CONDITIONS = ("new_sealed", "new", "like_new", "very_good", "good", "used", "defect")
 # Kleinanzeigen's own condition field (category attribute condition_s): Neu / Sehr gut / Gut / In Ordnung / Defekt.
 # Categories without it are skipped by kleinanzeigen-bot.
@@ -132,6 +133,7 @@ class Listing:
     contact: dict[str, Any] = field(default_factory=dict)  # name, zipcode, location, street
     shipping: bool = False
     shipping_options: list[str] = field(default_factory=list)   # carrier packages, one size group
+    sell_directly: bool = False        # "Direkt kaufen": the buyer pays through Kleinanzeigen, no haggling
     available_from: date | None = None
     available_until: date | None = None
     republish: bool = True
@@ -213,6 +215,7 @@ def content_snapshot(listing: Listing) -> dict[str, Any]:
         "title": listing.title, "description": listing.description, "category": listing.category or "",
         "attributes": dict(sorted(listing.attributes.items())), "price_type": listing.price_type,
         "shipping": listing.shipping, "shipping_options": listing.shipping_options,
+        "sell_directly": listing.sell_directly,
         "contact": dict(sorted(listing.contact.items())),
         "photos": [f"{p.name}:{p.stat().st_size}" if p.exists() else p.name for p in listing.images],
     }
@@ -340,6 +343,12 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
 
     ship = d.get("shipping") or {}
     options = shipping_options(ship, bool(d.get("approved")))
+    sell_directly = bool(d.get("sell_directly", False))
+    if sell_directly and d.get("approved"):
+        if not (ship.get("enabled") and options):
+            raise ValueError("sell_directly (Direkt kaufen) needs shipping with at least one package")
+        if str((d.get("pricing") or {}).get("type", "NEGOTIABLE")) not in ("FIXED", "NEGOTIABLE"):
+            raise ValueError("sell_directly (Direkt kaufen) needs a fixed price or VB")
     rep = d.get("republish") or {}
     check = d.get("price_check") or {}
     return Listing(
@@ -348,7 +357,7 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
         price_type=str(pricing.get("type", "NEGOTIABLE")), category=d.get("category"),
         seller=seller, contact=contact,
         shipping=bool(ship.get("enabled", False)),
-        shipping_options=options if ship.get("enabled") else [],
+        shipping_options=options if ship.get("enabled") else [], sell_directly=sell_directly,
         available_from=available_from, available_until=available_until,
         republish=bool(rep.get("enabled", True)), republish_after_days=int(rep.get("after_days", 14)),
         max_republish=int(rep.get("max", 2)),

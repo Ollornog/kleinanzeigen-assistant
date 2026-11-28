@@ -14,7 +14,7 @@ FACT_KEYS = ("condition", "function", "bought_used", "purchase_price", "market_n
 CHOICE_KEYS = ("condition", "function", "bought_used")      # a choice, not a number
 FACT_SHOW_DEFAULT = {"condition": True, "function": True, "bought_used": True, "purchase_price": True,
                      "market_new": False, "market_used": False}
-TRI_FIELDS = ("shipping.enabled", "republish.enabled")     # "" = default, "true", "false"
+TRI_FIELDS = ("shipping.enabled", "republish.enabled", "sell_directly")     # "" = default, "true", "false"
 
 
 class FormError(ValueError):
@@ -194,6 +194,7 @@ def settings_values(form: Mapping[str, str], rows: Mapping[str, list[str]], curr
 
     defaults["pricing"] = {"type": form.get("d.type") or "NEGOTIABLE", "schedule": sched}
     defaults["shipping"] = {"enabled": form.get("d.shipping") == "on"}
+    defaults["sell_directly"] = form.get("d.sell_directly") == "on"
     packages = [o for o in rows.get("d.shipping_options", []) if o]
     if packages:
         from ..catalog import shipping_options

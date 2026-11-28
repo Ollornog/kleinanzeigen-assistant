@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 - Sold …: sale price and note; the ad is deleted, the folder moves to `<items>/verkauft/<name>` with a
   `sale.yaml` (sale price, note, date, title, ad id).
 - Archive: folder to `<items>/archiv/<name>`. `verkauft/` and `archiv/` are never listed as items.
+- "Direkt kaufen" (`sell_directly`): the buyer pays through Kleinanzeigen with buyer protection, your price
+  applies. Per item in the price card, default in the settings; needs a shipping package and a fixed price or VB.
 - Key data **function** (flawless / ok / defect → "Funktion: …") and **bought used** (second / first hand).
   Settings → Templates: which key data go into the ad text by default, like the standard texts.
 - The key data condition also fills Kleinanzeigen's condition field (`condition_s`: Neu / Sehr gut / Gut /
@@ -37,6 +39,8 @@ All notable changes to this project are documented here. The format follows
 - The Kleinanzeigen state button (publish ad / send changes / …) saves what is typed first, then sends it,
   instead of asking about unsaved edits.
 - "Publish ad" no longer asks for confirmation: the click is the decision.
+- The editor shows the values from the settings (shipping, publish again, price type, seller) instead of
+  "default"; saving writes them into the item.
 - Item page: a price card on the right above the market (start price large, reduce-to and minimum with €,
   reference prices own/new/median with their "in the text" tick, shipping and packages); the left card keeps the
   price schedule, the place card only the place.

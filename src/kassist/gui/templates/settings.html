@@ -102,6 +102,7 @@
   <div role="tabpanel" id="panel-shipping" aria-labelledby="tab-shipping" tabindex="-1" hidden class="ka-stack ka-panel">
     <div class="card"><header><h2 class="card-title">{{ t['tab.shipping'] }}</h2><p class="card-description">{{ t['set.shipping.hint'] }}</p></header><section class="ka-stack">
       <label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.shipping"{% if vm.d.shipping %} checked{% endif %}> {{ t['set.shipping.on'] }}</label>
+      <label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.sell_directly"{% if vm.d.sell_directly %} checked{% endif %}> {{ t['f.sell_directly'] }}</label>
       <div class="field ka-wide" role="group"><label>{{ t['f.packages'] }}</label>
       {%- for size, opts in shipping_sizes.items() %}
       <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
