@@ -123,7 +123,7 @@ def portal_action(listing: catalog.Listing | None, state: ItemState, actions: li
     if state.status in planner.FINAL:
         return run | {"label": "on.relist", "confirm": "cf.relist"}
     if listing is None or not listing.approved:      # approve and publish in one step (an invalid listing says why)
-        return run | {"label": "on.publish", "confirm": "cf.publish"}
+        return run | {"label": "on.publish"}           # the click is the decision: no second question
     if actions and actions[0].kind == "publish":
         return run | {"label": "on.publish"}
     return sync                                      # approved, nothing due yet (start date, republish wait)

@@ -223,7 +223,8 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     c, settings, src, _ = gui
     page = c.get("/items/Helm", headers=DE).text
     assert 'class="ka-actions-grid"' in page and "Speichern" in page and "data-approve" not in page   # no approve toggle
-    assert "Anzeige<br>aufgeben</span></button>" in page and 'data-confirm="Anzeige jetzt bei Kleinanzeigen einstellen?' in page
+    assert "Anzeige<br>aufgeben</span></button>" in page
+    assert "data-confirm" not in page.split('class="btn ka-bigbtn ka-state"', 1)[1].split(">", 1)[0]   # no extra question
     assert 'aria-label="Kleinanzeigen"' in page and 'aria-label="kassist"' in page      # two action rows
     head = page.split('class="ka-actions-grid"', 1)[1].split("{% endblock", 1)[0].split("</header>", 1)[0]
     assert head.count('data-size="icon"') == 6 and 'aria-label="Speichern"' in head   # all but the state button
@@ -619,7 +620,7 @@ def test_portal_button_replaces_itself_by_state(gui):
     pa = lambda status, approved=True, actions=(), **kw: viewmodels.portal_action(   # noqa: E731
         li.__class__(**{**li.__dict__, "approved": approved}), ItemState("Helm", status=status, **kw), list(actions))
     publish = planner.Action("publish", "Helm", 100, "new listing")
-    assert pa("new", approved=False) == {"label": "on.publish", "form": "f-run", "confirm": "cf.publish", "icon": "upload"}
+    assert pa("new", approved=False) == {"label": "on.publish", "form": "f-run", "confirm": None, "icon": "upload"}
     assert pa("new", actions=[publish])["label"] == "on.publish" and pa("new", actions=[publish])["confirm"] is None
     assert pa("new")["label"] == "on.sync"                                      # approved, not due yet
     assert pa("online", ad_id=1)["form"] == "f-sync"                            # online and current
@@ -705,8 +706,13 @@ def test_price_card_on_the_right_with_main_prices_and_reference_prices(gui):
 def test_publish_or_send_button_saves_the_form_first(gui, monkeypatch):
     c, settings, src, _ = gui
     seen = []
-    monkeypatch.setattr(engine, "run_item",
-                        lambda s, st, key: seen.append(catalog.load_raw(src / key)["title"]) or f"{key}: published")
+    import asyncio
+
+    def fake_run(s, st, key):                  # like the real one: blocking, with its own event loop
+        asyncio.run(asyncio.sleep(0))
+        seen.append(catalog.load_raw(src / key)["title"])
+        return f"{key}: published"
+    monkeypatch.setattr(engine, "run_item", fake_run)
     page = c.get("/items/Helm").text
     assert 'form="listing-form" name="then" value="run"' in page                 # state button submits the editor
     form = {"title": "Shark Helm Größe M", "description": "x", "pricing.start": "100",

@@ -12,6 +12,7 @@ from urllib.parse import quote, urlparse
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .. import __version__, bot, browser, catalog, config, engine, llm, planner
@@ -143,7 +144,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         except ValueError as exc:
             return back(f"/items/{quote(key)}", str(exc), "destructive")
         if form.get("then") == "run":           # the Kleinanzeigen button: save what is typed, then send it
-            return run_now(key)
+            # run_now is blocking and starts its own event loop (asyncio.run): never on this request's loop
+            return await run_in_threadpool(run_now, key)
         return back(f"/items/{quote(key)}", "@ok.saved", "success")
 
     @app.post("/items/{key}/import")

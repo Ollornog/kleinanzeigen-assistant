@@ -36,6 +36,7 @@ All notable changes to this project are documented here. The format follows
   `/status` carries the server run (`boot`).
 - The Kleinanzeigen state button (publish ad / send changes / …) saves what is typed first, then sends it,
   instead of asking about unsaved edits.
+- "Publish ad" no longer asks for confirmation: the click is the decision.
 - Item page: a price card on the right above the market (start price large, reduce-to and minimum with €,
   reference prices own/new/median with their "in the text" tick, shipping and packages); the left card keeps the
   price schedule, the place card only the place.
@@ -46,6 +47,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- "Send changes" / "Publish ad" from the editor failed with "asyncio.run() cannot be called from a running event
+  loop": the save route is async and called the blocking run directly. It now runs in a worker thread; the
+  test double runs its own event loop like the real one.
 - Publishing with shipping failed ("Individual shipping (shipping_costs) is no longer supported"): Kleinanzeigen
   takes no free shipping price any more. `shipping.cost` is replaced by `shipping.options`, the carrier packages
   of one size (S: DHL_2, Hermes_Päckchen, Hermes_S · M: DHL_5, Hermes_M · L: DHL_10, DHL_20, DHL_31,5, Hermes_L),
