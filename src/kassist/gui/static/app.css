@@ -22,7 +22,8 @@ body { margin: 0; background: var(--background); color: var(--foreground); overf
 @keyframes ka-spin { to { transform: rotate(360deg); } }
 .ka-syncline { padding: 0 .5rem .5rem; font-size: .78rem; }
 .ka-syncerr { padding: 0 .5rem .5rem; font-size: .78rem; color: var(--destructive); }
-.ka-browserbtn { margin-top: auto; padding-top: .5rem; }
+.ka-navend { margin-top: auto; padding-top: .5rem; display: flex; flex-direction: column; gap: .25rem; }   /* browser + quit together at the bottom */
+.ka-navend .btn { width: 100%; justify-content: flex-start; }
 .ka-about { padding: .75rem .5rem 0; border-top: 1px solid var(--border); font-size: .8rem;
   color: var(--muted-foreground); display: flex; flex-direction: column; gap: .2rem; }
 .ka-about a { color: inherit; }

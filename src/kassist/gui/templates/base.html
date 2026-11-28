@@ -35,8 +35,10 @@
     {% for href, key in [('/', 'nav.items'), ('/inbox', 'nav.inbox'), ('/settings', 'nav.settings'), ('/log', 'nav.log')] %}
     <a class="ka-link" href="{{ href }}"{% if path == href or (href != '/' and path.startswith(href)) or (href == '/' and path.startswith('/items')) %} aria-current="page"{% endif %}>{{ t[key] }}</a>
     {% endfor %}
-    <form method="post" action="/browser/show" class="ka-browserbtn"><button class="btn" data-variant="ghost" data-size="sm" style="width:100%">{{ t['browser.show'] }}</button></form>
-    <form method="post" action="/quit" class="ka-browserbtn" data-confirm="{{ t['quit.confirm'] }}"><button class="btn" data-variant="ghost" data-size="sm" style="width:100%">{{ t['quit'] }}</button></form>
+    <div class="ka-navend">
+      <form method="post" action="/browser/show"><button class="btn" data-variant="ghost" data-size="sm">{{ t['browser.show'] }}</button></form>
+      <form method="post" action="/quit" data-confirm="{{ t['quit.confirm'] }}"><button class="btn" data-variant="ghost" data-size="sm">{{ t['quit'] }}</button></form>
+    </div>
     <div class="ka-about">
       <span>kassist {{ version }}</span>
       <a href="https://github.com/Ollornog" target="_blank" rel="noopener">github.com/Ollornog</a>

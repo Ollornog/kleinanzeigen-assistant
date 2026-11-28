@@ -58,6 +58,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Sidebar: "Show browser" and "Quit kassist" sit together at the bottom (each pushed itself down, so they were
+  split apart).
 - Price check lost what was typed in the editor: it sent its own form and reloaded the page. It now saves the
   editor first (like "Send changes"), then queues the check; ticking "with AI" is no longer an unsaved edit.
 - "asyncio.run() cannot be called from a running event loop" on price check, ad actions and sending a reply: async

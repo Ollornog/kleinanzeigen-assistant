@@ -32,6 +32,10 @@ def test_ping_window_and_quit_routes(client):
     r = c.post("/quit", headers={"accept": "text/html", **DE})
     assert stopped == [1] and "kassist ist beendet" in r.text
     assert 'action="/quit"' in c.get("/", headers=DE).text and "kassist beenden" in c.get("/", headers=DE).text
+    end = c.get("/", headers=DE).text.split('class="ka-navend"', 1)[1].split("</div>", 1)[0]
+    assert 'action="/browser/show"' in end and 'action="/quit"' in end              # together at the bottom of the nav
+    css = c.get("/static/app.css").text
+    assert ".ka-navend { margin-top: auto;" in css and css.count("margin-top: auto") == 1   # one push down, not two
 
 
 def test_quit_refused_from_a_foreign_page(client):
