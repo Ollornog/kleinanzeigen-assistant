@@ -70,7 +70,7 @@
   };
   const reloadMarket = (error) => fetch(location.href, { headers: { accept: 'text/html' } }).then((r) => r.text()).then((html) => {
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    ['#market-card', '#median-take'].forEach((sel) => swap(doc, sel));
+    ['#market-card', '#median-take', '#new-take'].forEach((sel) => swap(doc, sel));
     const seq = doc.getElementById('sync');
     if (seq) document.getElementById('sync').dataset.doneSeq = seq.dataset.doneSeq;
     // the job's message goes into the card, not into the banner on top (that would push the page down)
@@ -532,11 +532,18 @@
     };
     form.addEventListener('input', update);
     form.addEventListener('change', update);
-    form.querySelectorAll('[data-copy-to]').forEach((b) => b.addEventListener('click', () => {
-      const target = document.getElementById(b.dataset.copyTo);
-      target.value = b.dataset.value;
-      target.dispatchEvent(new Event('input', { bubbles: true }));
-    }));
+    // "take" buttons (median, AI estimate, AI suggestion): values into the fields, as if typed. Delegated: the
+    // price check in the page replaces these buttons.
+    document.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-take]');
+      if (!b) return;
+      Object.entries(JSON.parse(b.dataset.take)).forEach(([id, value]) => {
+        const target = document.getElementById(id);
+        if (!target) return;
+        target.value = value;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
     update();
   }
   // price steps: equal steps (count) or a fixed step, switched per item

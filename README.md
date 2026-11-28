@@ -16,7 +16,7 @@ Local assistant for **one private Kleinanzeigen account** with a handful of item
 - price schedule: hold the start price, then lower it weekly down to a floor, then leave it
 - after expiry: optionally publish again (rarely, limited count, after a waiting period)
 - inbox: poll messages, desktop notification, AI reply draft; replies off / as draft / automatic
-- price overview: asking prices of similar ads from a Kleinanzeigen search, with an AI cross-check whenever an AI is set up (in the editor: runs in the page, nothing typed is lost)
+- price overview: asking prices of similar ads from a Kleinanzeigen search, with an AI cross-check whenever an AI is set up (its suggestion, median and an estimated new price can be taken over in one click) (in the editor: runs in the page, nothing typed is lost)
 - key data per item (condition, own purchase price, market price new, Kleinanzeigen median, own rows):
   ticked ones go into the ad text (choosing a value ticks it), the others are context for the AI replies
 - a folder with only a text file: take it as it is, or let the AI fill in only what the text says

@@ -26,6 +26,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- AI figures of the last price check can be taken over: the AI suggestion into start / reduce to / min. price
+  in one click, the AI median next to the Kleinanzeigen median, and a new AI estimate of the new price (current
+  shop price or original RRP, from the AI's knowledge, not searched live) into "market price new".
+- The item's action rows are labelled "Kleinanzeigen" and "Local" (was "kassist").
 - Price check in the editor runs in the page: the button spins, the market card dims, then only the market
   card and the median button are loaded again, with the result in the card. No reload, no jump, nothing typed
   lost (it is saved first). The AI cross-check runs whenever an AI is set up (no checkbox); if the AI fails,

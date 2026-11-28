@@ -240,7 +240,9 @@
         <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
         <div class="ka-bar ka-nowrap">
           <input class="input" type="number" step="any" id="f-{{ key }}" name="facts.{{ key }}" value="{{ vm.form['facts.' ~ key] }}" data-fact-line="{{ t['line.' ~ key] }}">
-          {% if key == 'market_used' %}<span id="median-take">{% if vm.last_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-copy-to="f-market_used" data-value="{{ vm.last_median }}" title="{{ t['f.median.take'] }}">{{ vm.last_median }} €</button>{% endif %}</span>{% endif %}
+          {% if key == 'market_used' %}<span id="median-take" class="ka-bar ka-nowrap">{% if vm.last_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_used": vm.last_median}|tojson }}' title="{{ t['f.median.take'] }}">{{ vm.last_median }} €</button>{% endif %}
+            {%- if vm.ai_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_used": vm.ai_median}|tojson }}' title="{{ t['f.ai.take'] }}">{{ t['m.ai'] }} {{ vm.ai_median }} €</button>{% endif %}</span>{% endif %}
+          {%- if key == 'market_new' %}<span id="new-take">{% if vm.ai_new_price %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_new": vm.ai_new_price}|tojson }}' title="{{ t['f.ai.take'] }} – {{ vm.ai_new_note or t['m.new_price.hint'] }}">{{ t['m.ai'] }} {{ vm.ai_new_price }} €</button>{% endif %}</span>{% endif %}
         </div>
         <input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show data-order="{{ order }}" aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}>
         {% endfor %}
@@ -266,7 +268,10 @@
         {% if m.ai %}<tr><td class="ka-muted">{{ t['m.ai'] }} ({{ m.ai.comparable }})</td><td class="text-end">{{ m.ai.min or '–' }}</td><td class="text-end">{{ m.ai.median or '–' }}</td><td class="text-end">{{ m.ai.max or '–' }}</td></tr>{% endif %}
       {% endfor %}</tbody></table>
     {% set ai = vm.market[0].ai if vm.market[0].ai is defined else None %}
-    {% if ai and ai.suggestion %}<p><b>{{ t['m.suggestion'] }}:</b> {{ ai.suggestion.start }} → {{ ai.suggestion.reduce_to }} € · min {{ ai.suggestion.min_sale }} €</p>{% endif %}
+    {% if ai and ai.suggestion %}<p class="ka-bar"><span><b>{{ t['m.suggestion'] }}:</b> {{ ai.suggestion.start }} → {{ ai.suggestion.reduce_to }} € · min {{ ai.suggestion.min_sale }} €</span>
+      <button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-pricing.start": ai.suggestion.start, "f-pricing.reduce_to": ai.suggestion.reduce_to, "f-pricing.min_sale": ai.suggestion.min_sale}|tojson }}' title="{{ t['m.take.prices'] }}">{{ t['m.take'] }}</button></p>{% endif %}
+    {% if ai and ai.new_price %}<p class="ka-bar"><span><b>{{ t['m.new_price'] }}:</b> {{ ai.new_price }} €{% if ai.new_price_note %} ({{ ai.new_price_note }}){% endif %}</span>
+      <button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_new": ai.new_price}|tojson }}' title="{{ t['f.ai.take'] }} – {{ t['m.new_price.hint'] }}">{{ t['m.take'] }}</button></p>{% endif %}
     {% if ai and ai.note %}<p class="ka-muted">{{ ai.note }}</p>{% endif %}
     {% else %}<p class="ka-muted">{{ t['m.none'] }}</p>{% endif %}
     <div class="ka-bar">

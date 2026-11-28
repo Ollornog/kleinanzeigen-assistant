@@ -81,6 +81,20 @@ def test_ai_answer_parsing_and_summary():
         market_ai.parse_answer("no json here")
 
 
+
+def test_ai_new_price_estimate():
+    data = market_ai.parse_answer(AI_ANSWER)
+    data["new_price"] = {"value": 129.0, "note": "UVP 2021"}
+    s = market_ai.summarize(data)
+    assert s["new_price"] == 129 and s["new_price_note"] == "UVP 2021"
+    for bad in ({"value": None}, {"value": 0}, {"value": True}, {"value": "129"}, "129", None):
+        data["new_price"] = bad
+        assert "new_price" not in market_ai.summarize(data), bad                # unknown: nothing to take
+    data["new_price"] = {"value": 99}
+    assert market_ai.summarize(data)["new_price"] == 99 and "new_price_note" not in market_ai.summarize(data)
+    assert '"new_price": {"value": 0, "note": "..."}' in market_ai.build_prompt("x", "y", [])
+
+
 def test_ai_prompt_contains_our_item_and_priced_offers():
     offers = [Offer("1", "KVM 2x2", 35, True, "", snippet="mit Kabeln"), Offer("2", "KVM", None, True, "")]
     p = market_ai.build_prompt("KVM-Switch", "Wie neu", offers)

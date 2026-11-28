@@ -45,10 +45,15 @@ Step 3 – suggest prices for OUR item: start (asking price to publish), reduce_
 weekly reductions), min_sale (lowest price to accept in chats), with min_sale <= reduce_to <= start.
 Asking prices on Kleinanzeigen are usually 10-20 % above final sale prices.
 
+Step 4 – new price: what OUR item costs new in a German shop today, or its original retail price (UVP) if it is
+no longer sold new, whole euros; null if you do not know the product well enough. Say in a few German words
+what the number is (for example "UVP 2021", "aktueller Shoppreis").
+
 Answer with JSON only, no prose, in exactly this shape:
 {{"ours": {{"specs": "...", "brand": "..."}},
   "offers": [{{"id": "...", "specs": "...", "comparable": true, "condition": "good", "diff": "...", "adjusted": 123}}],
   "suggestion": {{"start": 0, "reduce_to": 0, "min_sale": 0}},
+  "new_price": {{"value": 0, "note": "..."}},
   "note": "one or two German sentences on the market and the suggestion"}}"""
 
 
@@ -91,6 +96,12 @@ def summarize(data: dict[str, Any]) -> dict[str, Any]:
     if all(isinstance(sug.get(k), (int, float)) for k in ("start", "reduce_to", "min_sale")):
         s = {k: int(sug[k]) for k in ("start", "reduce_to", "min_sale")}
         out["suggestion" if s["min_sale"] <= s["reduce_to"] <= s["start"] else "suggestion_raw"] = s
+    new = data.get("new_price") or {}
+    if isinstance(new, dict) and isinstance(new.get("value"), (int, float)) and not isinstance(new["value"], bool) \
+            and new["value"] > 0:
+        out["new_price"] = int(new["value"])
+        if new.get("note"):
+            out["new_price_note"] = str(new["note"])[:80]
     if data.get("note"):
         out["note"] = str(data["note"])[:400]
     return out

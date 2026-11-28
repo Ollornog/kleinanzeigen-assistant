@@ -225,7 +225,7 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     assert 'class="ka-actions-grid"' in page and "Speichern" in page and "data-approve" not in page   # no approve toggle
     assert "Anzeige<br>aufgeben</span></button>" in page
     assert "data-confirm" not in page.split('class="btn ka-bigbtn ka-state"', 1)[1].split(">", 1)[0]   # no extra question
-    assert 'aria-label="Kleinanzeigen"' in page and 'aria-label="kassist"' in page      # two action rows
+    assert 'aria-label="Kleinanzeigen"' in page and 'aria-label="Lokal"' in page      # two action rows
     head = page.split('class="ka-actions-grid"', 1)[1].split("{% endblock", 1)[0].split("</header>", 1)[0]
     assert head.count('data-size="icon"') == 6 and 'aria-label="Speichern"' in head   # all but the state button
     assert "Anzeige<br>aufgeben</span></button>" in head and "Speichern</button>" not in head
@@ -582,7 +582,35 @@ def test_median_button_from_the_last_price_check(gui):
     c, settings, src, _ = gui
     catalog.write_market(src / "Helm", {"date": "2026-11-22", "median": 85, "min": 50, "max": 120})
     page = c.get("/items/Helm", headers=DE).text
-    assert 'data-copy-to="f-market_used" data-value="85"' in page
+    assert 'data-take=\'{"f-market_used": 85}\'' in page and "KI " not in page.split('id="median-take"')[1].split("</span>")[0]
+
+
+def test_ai_figures_can_be_taken_over(gui):
+    c, settings, src, _ = gui
+    catalog.write_market(src / "Helm", {"at": "2026-11-22 12:00", "median": 85, "ai": {
+        "comparable": 3, "median": 80, "new_price": 249, "new_price_note": "UVP 2021",
+        "suggestion": {"start": 99, "reduce_to": 89, "min_sale": 80}}})
+    page = c.get("/items/Helm", headers=DE).text
+    median = page.split('id="median-take"')[1].split("</span>")[0]
+    assert 'data-take=\'{"f-market_used": 85}\'' in median and 'data-take=\'{"f-market_used": 80}\'' in median
+    assert 'data-take=\'{"f-market_new": 249}\'' in page.split('id="new-take"')[1].split("</span>")[0]
+    assert ('data-take=\'{"f-pricing.min_sale": 80, "f-pricing.reduce_to": 89, "f-pricing.start": 99}\'' in
+            page.split('id="market-card"')[1])                                    # the suggestion in one click
+    assert "Neupreis (KI-Schätzung):</b> 249 € (UVP 2021)" in page
+    for field in ("f-market_used", "f-market_new", "f-pricing.start", "f-pricing.reduce_to", "f-pricing.min_sale"):
+        assert f'id="{field}"' in page, field                                     # every target exists
+    js = c.get("/static/item.js").text
+    assert "document.addEventListener('click', (ev) => {\n      const b = ev.target.closest('[data-take]');" in js
+    assert "['#market-card', '#median-take', '#new-take'].forEach" in js
+    catalog.write_market(src / "Helm", {"at": "2026-11-23 12:00", "median": 90})   # newest check without AI
+    page = c.get("/items/Helm", headers=DE).text
+    assert 'data-take=\'{"f-market_new"' not in page and 'data-take=\'{"f-pricing' not in page                                           # no stale AI figures
+
+
+def test_local_actions_are_labelled_local(gui):
+    c, *_ = gui
+    assert '<span class="ka-actlabel">Lokal</span>' in c.get("/items/Helm", headers=DE).text
+    assert '<span class="ka-actlabel">Local</span>' in c.get("/items/Helm").text
 
 
 def test_sold_dialog_files_folder_with_price_and_note(gui):
@@ -598,7 +626,7 @@ def test_sold_dialog_files_folder_with_price_and_note(gui):
     js = c.get("/static/item.js").text                                   # data-confirm: only the C22 dialog
     assert "confirm(" not in js.replace("C22.confirm(", "") and "data-open" in js
     neu = c.get("/items/Neu", headers=DE).text                          # no listing: only program actions
-    assert 'aria-label="kassist"' in neu and 'aria-label="Kleinanzeigen"' not in neu and 'form="f-archive"' in neu
+    assert 'aria-label="Lokal"' in neu and 'aria-label="Kleinanzeigen"' not in neu and 'form="f-archive"' in neu
     r = c.post("/items/Helm/sold-archive", data={"price": "12,50 €", "note": "abgeholt"}, headers=DE)
     assert "Als verkauft abgelegt" in r.text and not (src / "Helm").exists()
     sale = yaml.safe_load((src / "verkauft" / "Helm" / "sale.yaml").read_text(encoding="utf-8"))
@@ -751,7 +779,7 @@ def test_price_check_saves_what_is_typed_first(gui, monkeypatch):
 def test_price_check_in_the_page_updates_only_its_part(gui):
     c, *_ = gui
     js = c.get("/static/item.js").text
-    assert "'X-Kassist-Inline': '1'" in js and "['#market-card', '#median-take'].forEach" in js
+    assert "'X-Kassist-Inline': '1'" in js and "['#market-card', '#median-take', '#new-take'].forEach" in js
     assert "line.textContent = error || (flash ? flash.textContent.trim() : '')" in js   # message in the card, no jump
     assert "window.kaOwnsDone = () => inlineRunning" in js
     base = c.get("/items/Helm").text

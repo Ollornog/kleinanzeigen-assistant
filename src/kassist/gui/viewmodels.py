@@ -55,6 +55,14 @@ def items(settings: Settings, store: Store, today: date | None = None,
     return rows
 
 
+def last_ai(raw: dict) -> dict:
+    """AI figures of the last price check that can be taken over: its median (used price), new price, suggestion."""
+    last = (raw.get("market") or [None])[0]
+    ai = last.get("ai") if isinstance(last, dict) and isinstance(last.get("ai"), dict) else {}
+    return {"ai_median": ai.get("median"), "ai_new_price": ai.get("new_price"),
+            "ai_new_note": ai.get("new_price_note") or "", "ai_suggestion": ai.get("suggestion")}
+
+
 def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
     folder = settings.source_dir / key
     cat = settings.catalog()
@@ -80,6 +88,7 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
                         for k, v in (("true", True), ("false", False))],
         "extra_facts": list(((raw.get("facts") or {}).get("extra") or [])) + [{"label": "", "value": "", "show": True}],
         "last_median": next((m.get("median") for m in raw.get("market") or [] if isinstance(m, dict) and m.get("median")), None),
+        **last_ai(raw),
         "form": with_defaults(forms.listing_form(raw, fact_show(defaults)), defaults), "texts": [{"key": k, "text": v, "checked": k in texts_checked}
                                                     for k, v in cat.text_blocks.items()],
         "sellers": sorted(cat.sellers), "default_seller": defaults.get("seller") or "",
