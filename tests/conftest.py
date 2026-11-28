@@ -35,7 +35,7 @@ def no_real_config_dir(tmp_path_factory, monkeypatch):
 @pytest.fixture(autouse=True)
 def no_real_browser_or_notifications(monkeypatch):
     calls = []
-    monkeypatch.setattr(browser, "show", lambda settings, url=None: calls.append(("show", url)))
+    monkeypatch.setattr(browser, "show", lambda settings, url=None, focus=True: calls.append(("show", url)))
     monkeypatch.setattr(browser, "hide", lambda settings: calls.append(("hide", None)))
 
     def refuse_start(*a, **k):

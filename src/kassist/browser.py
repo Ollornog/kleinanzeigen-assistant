@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import shutil
 import socket
 import subprocess
 import time
@@ -24,6 +25,27 @@ BACKGROUND_FLAGS = ("--disable-backgrounding-occluded-windows", "--disable-rende
                     "--disable-background-timer-throttling")
 
 
+def active_window(run=subprocess.run) -> str | None:
+    """The window that has the keyboard focus now (X11, xprop), to hand it back later."""
+    if not shutil.which("xprop"):
+        return None
+    try:
+        out = run(["xprop", "-root", "_NET_ACTIVE_WINDOW"], capture_output=True, text=True, timeout=3).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    win = out[-1] if out else ""
+    return win if win.startswith("0x") and int(win, 16) else None
+
+
+def focus_back(win: str | None, run=subprocess.run) -> None:
+    """Give the keyboard focus back to `win` (X11, wmctrl). Chrome takes the focus whenever its window
+    appears or is restored, whatever it is told; this hands it straight back."""
+    if not win or not shutil.which("wmctrl"):
+        return
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        run(["wmctrl", "-i", "-a", win], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+
+
 def running(port: int) -> bool:
     with socket.socket() as s:
         s.settimeout(0.5)
@@ -34,6 +56,8 @@ def start(settings: Settings, wait: float = 15, minimized: bool | None = None) -
     """Start Chrome if it is not running yet. True if it was started now."""
     if running(settings.cdp_port):
         return False
+    minimized = minimized if minimized is not None else settings["browser"]["start_minimized"]
+    before = active_window() if minimized else None      # background start: hand the focus back
     settings.chrome_profile.mkdir(parents=True, exist_ok=True)
     args = [
         settings["chrome"],
@@ -50,16 +74,17 @@ def start(settings: Settings, wait: float = 15, minimized: bool | None = None) -
     deadline = time.monotonic() + wait
     while time.monotonic() < deadline:
         if running(settings.cdp_port):
-            if minimized if minimized is not None else settings["browser"]["start_minimized"]:
+            if minimized:
                 time.sleep(1.5)                     # let the first window appear before minimizing it
                 with contextlib.suppress(Exception):
                     hide(settings)
+                focus_back(before)
             return True
         time.sleep(0.5)
     raise RuntimeError(f"Chrome did not open port {settings.cdp_port}")
 
 
-async def _set_window(port: int, state: str, url: str | None = None) -> None:
+async def _set_window(port: int, state: str, url: str | None = None, activate: bool = True) -> None:
     import nodriver
     from nodriver import Config, cdp
 
@@ -75,7 +100,7 @@ async def _set_window(port: int, state: str, url: str | None = None) -> None:
         window_id, _ = await tab.send(cdp.browser.get_window_for_target(tab.target_id))
         await tab.send(cdp.browser.set_window_bounds(window_id, cdp.browser.Bounds(
             window_state=cdp.browser.WindowState(state))))
-        if state == "normal":
+        if state == "normal" and activate:
             await tab.send(cdp.target.activate_target(tab.target_id))
     finally:
         from .portal import disconnect
@@ -100,11 +125,17 @@ def ensure(settings: Settings) -> None:
         start(settings)
 
 
-def show(settings: Settings, url: str | None = None) -> None:
-    """Bring the Kleinanzeigen window to the front (starting Chrome if needed)."""
+def show(settings: Settings, url: str | None = None, focus: bool = True) -> None:
+    """Bring the Kleinanzeigen window up (starting Chrome if needed). focus=True when a person is needed
+    (login, captcha, "show browser"); focus=False while the bot works: the window is visible, the
+    keyboard focus goes straight back to where it was."""
+    before = None if focus else active_window()
     if not running(settings.cdp_port):
         start(settings, minimized=False)
-    _run(_set_window(settings.cdp_port, "normal", url))
+    _run(_set_window(settings.cdp_port, "normal", url, activate=focus))
+    if not focus:
+        time.sleep(0.3)                             # Chrome grabs the focus on restore; take it back
+        focus_back(before)
 
 
 async def _close(port: int) -> None:
@@ -147,7 +178,7 @@ def shown_while(settings: Settings) -> Iterator[None]:
         yield
         return
     with contextlib.suppress(Exception):
-        show(settings)
+        show(settings, focus=False)
     try:
         yield
     finally:

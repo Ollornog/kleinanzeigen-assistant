@@ -39,6 +39,9 @@ All notable changes to this project are documented here. The format follows
 - The Kleinanzeigen state button (publish ad / send changes / …) saves what is typed first, then sends it,
   instead of asking about unsaved edits.
 - "Publish ad" no longer asks for confirmation: the click is the decision.
+- The Kleinanzeigen browser no longer takes the keyboard focus when it starts or shows itself while the bot
+  works: Chrome grabs the focus on every appear/restore, kassist hands it straight back to the window that had it
+  (X11: xprop/wmctrl). When a person is needed (login, captcha, "show browser") it still comes to the front.
 - The editor shows the values from the settings (shipping, publish again, price type, seller) instead of
   "default"; saving writes them into the item.
 - Item page: a price card on the right above the market (start price large, reduce-to and minimum with €,
