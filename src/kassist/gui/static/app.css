@@ -13,7 +13,10 @@ body { margin: 0; background: var(--background); color: var(--foreground); overf
 /* big square buttons under the logo: new item, sync */
 .ka-bigbtns { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: 0 .25rem .25rem; }
 .ka-bigbtns form { display: contents; }
-.ka-bigbtns .btn.ka-bigbtn { aspect-ratio: 1; height: auto; width: 100%; flex-direction: column; gap: .35rem; font-size: .8rem; padding: .5rem; }
+/* tile button: icon above the text, one word per line (sidebar New/Sync, the item state button) */
+.btn.ka-bigbtn { aspect-ratio: 1; height: auto; flex-direction: column; gap: .35rem; font-size: .8rem; padding: .5rem; white-space: normal; }
+.ka-bigbtn > span { width: min-content; text-align: center; line-height: 1.15; }
+.ka-bigbtns .btn.ka-bigbtn { width: 100%; }
 .ka-bigbtn svg { width: 1.9rem; height: 1.9rem; }
 .ka-bigbtn[data-spin] svg { animation: ka-spin 1.1s linear infinite; }
 @keyframes ka-spin { to { transform: rotate(360deg); } }
@@ -39,7 +42,8 @@ body { margin: 0; background: var(--background); color: var(--foreground); overf
 .ka-actlabel { grid-column: 1; font-size: .7rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
   color: var(--muted-foreground); text-align: right; padding-right: .35rem; }
 /* the state button concerns both rows: right of the 2x3 icons, as tall as both */
-.ka-actions-grid .ka-state { grid-column: 5; grid-row: 1 / span 2; align-self: stretch; height: auto; margin-left: .35rem; }
+.ka-actions-grid .ka-state { grid-column: 5; grid-row: 1 / span 2; align-self: stretch; aspect-ratio: auto; min-width: 5.5rem; margin-left: .35rem; }
+.ka-actions-grid .ka-state svg { width: 1.6rem; height: 1.6rem; }
 .ka-actions-grid .btn { white-space: nowrap; }
 .ka-actions-grid .btn:disabled { opacity: .45; }
 .ka-sold-box { width: min(92vw, 480px); }

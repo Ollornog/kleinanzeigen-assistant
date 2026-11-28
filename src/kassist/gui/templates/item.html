@@ -26,7 +26,7 @@
   <section>{{ t['stg.' ~ vm.staged] }}{% if vm.changed %} {{ t['stg.fields'] }}: {% for f in vm.changed %}{{ t['fld.' ~ f] }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</section></div>{% endif %}
 {% endblock %}
 {% block head %}
-  <a class="btn ka-back" data-variant="outline" href="/">{{ icon('arrow-left') }}<span>{{ t['item.back'] }}</span></a>
+  <a class="btn ka-back" data-variant="outline" data-size="icon" href="/" aria-label="{{ t['item.back'] }}" title="{{ t['item.back'] }}">{{ icon('arrow-left') }}</a>
   <div class="ka-title">
     <h1 class="text-xl font-semibold">{{ vm.key }}
       <span class="badge" data-variant="{{ vm.variant }}">{{ t['state.' ~ vm.status] }}</span>
@@ -38,7 +38,7 @@
     {% if vm.has_listing %}{% set pa = vm.portal_action %}
     <div class="ka-actrow" role="group" aria-label="{{ t['grp.portal'] }}">
       <span class="ka-actlabel">{{ t['grp.portal'] }}</span>
-      <button class="btn ka-state" form="{{ pa.form }}" data-guard{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{{ icon(pa.icon) }}{{ t[pa.label] }}</button>
+      <button class="btn ka-bigbtn ka-state" form="{{ pa.form }}" data-guard{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{{ icon(pa.icon) }}<span>{% for w in t[pa.label].split(' ') %}{{ w }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></button>
       {% if vm.status == 'reserved' %}
       <button class="btn" data-variant="outline" form="f-activate" data-guard data-confirm="{{ t['cf.resume'] }}" data-size="icon" aria-label="{{ t['tb.resume'] }}" title="{{ t['tb.resume'] }} – {{ t['x.resume'] }}">{{ icon('play') }}</button>
       {% else %}

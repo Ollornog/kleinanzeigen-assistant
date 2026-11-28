@@ -223,11 +223,11 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     c, settings, src, _ = gui
     page = c.get("/items/Helm", headers=DE).text
     assert 'class="ka-actions-grid"' in page and "Speichern" in page and "data-approve" not in page   # no approve toggle
-    assert "Anzeige aufgeben</button>" in page and 'data-confirm="Anzeige jetzt bei Kleinanzeigen einstellen?' in page
+    assert "Anzeige<br>aufgeben</span></button>" in page and 'data-confirm="Anzeige jetzt bei Kleinanzeigen einstellen?' in page
     assert 'aria-label="Kleinanzeigen"' in page and 'aria-label="kassist"' in page      # two action rows
     head = page.split('class="ka-actions-grid"', 1)[1].split("{% endblock", 1)[0].split("</header>", 1)[0]
     assert head.count('data-size="icon"') == 6 and 'aria-label="Speichern"' in head   # all but the state button
-    assert "Anzeige aufgeben</button>" in head and "Speichern</button>" not in head
+    assert "Anzeige<br>aufgeben</span></button>" in head and "Speichern</button>" not in head
     assert "Pflicht vor dem Aufgeben" in page and "Preisverlauf" in page and "Ende der Senkung" in page
     assert '<script type="application/json" id="cat-data">' in page and "PC-Zub" in page
     assert 'class="ka-about"' in page and "github.com/Ollornog" in page and "/static/icon.svg" in page
@@ -235,7 +235,7 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     c.post("/items/Helm", data={"approved": "on", "title": "Shark Helm Größe S", "description": "x",
                                 "pricing.start": "100", "category": "Auto, Rad & Boot > Motorradteile & Zubehör"})
     page = c.get("/items/Helm", headers=DE).text
-    assert "Anzeige aufgeben</button>" in page
+    assert "Anzeige<br>aufgeben</span></button>" in page
     assert 'data-confirm="Anzeige jetzt' not in page                                    # approved (yaml): no extra question
     assert 'data-icon-lu="trash"' in page and 'data-icon-lu="archive"' in page
 
@@ -334,7 +334,7 @@ def test_staged_changes_banner_and_approve_button(gui):
                               approved_hash="old", published_snapshot='{"title": "Alter Titel"}'))
     store.close()
     page = c.get("/items/Helm", headers=DE).text
-    assert "noch nicht übertragen" in page and "Geändert: Titel" in page and "Änderungen übertragen</button>" in page
+    assert "noch nicht übertragen" in page and "Geändert: Titel" in page and "Änderungen<br>übertragen</span></button>" in page
     store = Store(settings.db_path)                       # approved but not sent yet (e.g. the send failed)
     engine.approve_changes(settings, store, "Helm")
     store.close()
@@ -589,7 +589,9 @@ def test_sold_dialog_files_folder_with_price_and_note(gui):
     page = c.get("/items/Helm", headers=DE).text
     assert 'id="sold-dialog"' in page and 'action="/items/Helm/sold-archive"' in page and 'name="note"' in page
     assert 'form="f-archive"' in page and 'form="f-trash"' in page and 'form="f-withdraw"' in page
-    assert "Zurück zu allen Artikeln" in page and 'data-icon-lu="arrow-left"' in page
+    back = page.split('class="btn ka-back"', 1)[1].split("</a>", 1)[0]                 # arrow only, name as label
+    assert 'aria-label="Zurück zu allen Artikeln"' in back and 'data-icon-lu="arrow-left"' in back
+    assert back.rstrip().endswith("</svg>")
     for url in ("/items/Helm", "/items/Neu"):                            # no browser dialogs
         assert "return confirm(" not in c.get(url, headers=DE).text, url
     js = c.get("/static/item.js").text                                   # data-confirm: only the C22 dialog
@@ -634,4 +636,4 @@ def test_portal_button_replaces_itself_by_state(gui):
     store.close()
     page = c.get("/items/Helm", headers=DE).text                                # play replaces pause
     assert 'aria-label="Fortsetzen"' in page and 'aria-label="Reservieren"' not in page
-    assert "disabled" not in sold_btn(page) and 'class="btn ka-state"' in page
+    assert "disabled" not in sold_btn(page) and 'class="btn ka-bigbtn ka-state"' in page

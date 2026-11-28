@@ -22,11 +22,12 @@ All notable changes to this project are documented here. The format follows
 
 - No browser `confirm()` pop-ups any more: pause/resume, trash, quit, sending a reply and unsaved edits ask in
   the C22 dialog of the page.
-- Item page: a labelled "Back to all items" button instead of a bare arrow.
 - Item actions are icon buttons (name and explanation as tooltip and `aria-label`), except the state button
   (publish ad / send changes / sync …), which keeps its text.
 - Item actions: 2×3 aligned icons (Kleinanzeigen / kassist), the state button to the right spanning both rows;
   "Sold …" only while the ad is online (a private sale without an ad: archive).
+- The state button is a tile like New/Sync in the sidebar (icon above, one word per line); the back button
+  on the item page is an arrow only (name as tooltip and `aria-label`).
 - Delete (trash) and archive delete an online ad first instead of refusing; the trash button moved from the
   page foot into the kassist row.
 - CI: kit 0.73.0 checks unused dependencies in `scripts/check.sh`; `kleinanzeigen-bot` (run as a CLI, never imported)
