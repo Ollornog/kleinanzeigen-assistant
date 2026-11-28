@@ -223,7 +223,8 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     c, settings, src, _ = gui
     page = c.get("/items/Helm", headers=DE).text
     assert 'class="ka-actions-grid"' in page and "Speichern" in page and 'data-approve="on"' in page
-    assert "Erst freigeben" in page                                                     # nothing due unapproved
+    assert "Anzeige aufgeben</button>" in page and 'data-confirm="Artikel freigeben und die Anzeige' in page
+    assert 'aria-label="Kleinanzeigen"' in page and 'aria-label="kassist"' in page      # two action rows
     assert "Pflicht vor der Freigabe" in page and "Preisverlauf" in page and "Ende der Senkung" in page
     assert '<script type="application/json" id="cat-data">' in page and "PC-Zub" in page
     assert 'class="ka-about"' in page and "github.com/Ollornog" in page and "/static/icon.svg" in page
@@ -231,7 +232,8 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     c.post("/items/Helm", data={"approved": "on", "title": "Shark Helm Größe S", "description": "x",
                                 "pricing.start": "100", "category": "Auto, Rad & Boot > Motorradteile & Zubehör"})
     page = c.get("/items/Helm", headers=DE).text
-    assert "Freigegeben</button>" in page and "Jetzt veröffentlichen</button>" in page
+    assert "Freigegeben</button>" in page and "Anzeige aufgeben</button>" in page
+    assert 'data-confirm="Artikel freigeben' not in page                                # approved: no extra question
     assert 'aria-pressed="true"><svg data-icon-lu="check"' in page and 'data-icon-lu="trash"' in page
 
 
@@ -263,12 +265,18 @@ def test_crop_saves_copy_replaces_original_in_order(gui):
                   files={"file": ("c.jpg", b"<svg/>", "image/jpeg")}).status_code == 400
 
 
-def test_run_now_button_calls_engine_for_this_item(gui, monkeypatch):
-    c, *_ = gui
+def test_run_now_approves_first_and_calls_engine_for_this_item(gui, monkeypatch):
+    c, settings, src, _ = gui
     calls = []
     monkeypatch.setattr(engine, "run_item", lambda s, st, key: calls.append(key) or f"{key}: published")
+    r = c.post("/items/Helm/run")                         # no category: approval refused, nothing sent
+    assert calls == [] and "category" in r.text.lower()
+    raw = yaml.safe_load((src / "Helm" / "listing.yaml").read_text(encoding="utf-8"))
+    raw["category"] = "Auto, Rad & Boot > Motorradteile & Zubehör"
+    catalog.save_listing(src / "Helm", raw, settings.catalog())
     r = c.post("/items/Helm/run")
     assert calls == ["Helm"] and "published" in r.text
+    assert catalog.load_listing(src / "Helm", settings.catalog()).approved
 
 
 def test_bot_error_summary_reads_error_lines():
@@ -400,18 +408,22 @@ def test_camera_capture_saves_jpeg_with_unique_names(gui):
     assert 'id="cam-open"' in c.get("/items/Helm").text
 
 
-def test_trash_moves_folder_and_refuses_online_ads(gui):
+def _fake_bot(monkeypatch):
+    from kassist import bot
+    calls = []
+    monkeypatch.setattr(bot, "set_active_only", lambda *a: None)
+    monkeypatch.setattr(engine, "run_bot", lambda s, cmd, ads=None: calls.append((cmd, ads)) or bot.BotResult(True, "ok"))
+    return calls
+
+
+def test_trash_and_archive_delete_an_online_ad_first(gui, monkeypatch):
     c, settings, src, _ = gui
+    calls = _fake_bot(monkeypatch)
     store = Store(settings.db_path)
     store.save_item(ItemState("Helm", status="online", ad_id=7))
     store.close()
-    r = c.post("/items/Helm/trash")
-    assert "still online" in r.text and (src / "Helm").is_dir()
-    store = Store(settings.db_path)
-    store.save_item(ItemState("Helm", status="sold", ad_id=7))
-    store.close()
     c.post("/items/Helm/trash")
-    assert not (src / "Helm").exists()
+    assert calls == [("delete", "7")] and not (src / "Helm").exists()
     moved = list((src / ".papierkorb").iterdir())
     assert len(moved) == 1 and moved[0].name.startswith("Helm-") and (moved[0] / "listing.yaml").is_file()
     assert "Helm" not in c.get("/fragments/items").text                     # hidden from the list
@@ -419,6 +431,10 @@ def test_trash_moves_folder_and_refuses_online_ads(gui):
     assert store.item("Helm").status == "new"                                # state row removed
     store.close()
     assert c.post("/items/.papierkorb/trash", follow_redirects=False).status_code == 303
+    r = c.post("/items/Neu/archive", headers=DE)                             # never online: no bot call
+    assert "Archiviert" in r.text and calls == [("delete", "7")] and (src / "archiv" / "Neu").is_dir()
+    assert "archiv" not in c.get("/fragments/items").text
+    assert c.get("/items/archiv", follow_redirects=False).status_code == 303
 
 
 def test_settings_rows_have_delete_buttons(gui):
@@ -563,16 +579,18 @@ def test_median_button_from_the_last_price_check(gui):
     assert 'data-copy-to="f-market_used" data-value="85"' in page
 
 
-def test_delete_dialog_offers_platform_only_or_sold_archive(gui):
+def test_sold_dialog_files_folder_with_price_and_note(gui):
     c, settings, src, _ = gui
     page = c.get("/items/Helm", headers=DE).text
-    assert 'id="delete-dialog"' in page and 'action="/items/Helm/sold-archive"' in page
-    assert 'form="f-withdraw"' in page and 'name="price"' in page and 'name="note"' in page
+    assert 'id="sold-dialog"' in page and 'action="/items/Helm/sold-archive"' in page and 'name="note"' in page
+    assert 'form="f-archive"' in page and 'form="f-trash"' in page and 'form="f-withdraw"' in page
     assert "Zurück zu allen Artikeln" in page and 'data-icon-lu="arrow-left"' in page
-    for url in ("/items/Helm", "/items/Neu"):                            # no browser dialog for the trash
+    for url in ("/items/Helm", "/items/Neu"):                            # no browser dialogs
         assert "return confirm(" not in c.get(url, headers=DE).text, url
     js = c.get("/static/item.js").text                                   # data-confirm: only the C22 dialog
     assert "confirm(" not in js.replace("C22.confirm(", "") and "data-open" in js
+    neu = c.get("/items/Neu", headers=DE).text                          # no listing: only program actions
+    assert 'aria-label="kassist"' in neu and 'aria-label="Kleinanzeigen"' not in neu and 'form="f-archive"' in neu
     r = c.post("/items/Helm/sold-archive", data={"price": "12,50 €", "note": "abgeholt"}, headers=DE)
     assert "Als verkauft abgelegt" in r.text and not (src / "Helm").exists()
     sale = yaml.safe_load((src / "verkauft" / "Helm" / "sale.yaml").read_text(encoding="utf-8"))
@@ -583,3 +601,29 @@ def test_delete_dialog_offers_platform_only_or_sold_archive(gui):
     assert not any((src / "verkauft").glob("verkauft*")) and (src / "verkauft" / "Helm").is_dir()
     r = c.post("/items/Neu/sold-archive", data={"price": "zwölf"}, headers=DE)
     assert "not a price" in r.text and (src / "Neu").is_dir()
+
+
+def test_portal_button_replaces_itself_by_state(gui):
+    from datetime import date
+    from kassist import planner
+    from kassist.gui import viewmodels
+    c, settings, src, _ = gui
+    li = catalog.load_listing(src / "Helm", settings.catalog())
+    pa = lambda status, approved=True, actions=(), **kw: viewmodels.portal_action(   # noqa: E731
+        li.__class__(**{**li.__dict__, "approved": approved}), ItemState("Helm", status=status, **kw), list(actions))
+    publish = planner.Action("publish", "Helm", 100, "new listing")
+    assert pa("new", approved=False) == {"label": "on.publish", "form": "f-run", "confirm": "cf.publish", "icon": "upload"}
+    assert pa("new", actions=[publish])["label"] == "on.publish" and pa("new", actions=[publish])["confirm"] is None
+    assert pa("new")["label"] == "on.sync"                                      # approved, not due yet
+    assert pa("online", ad_id=1)["form"] == "f-sync"                            # online and current
+    assert pa("online", ad_id=1, actions=[planner.Action("update_price", "Helm", 90, "")])["label"] == "on.price"
+    assert pa("withdrawn")["label"] == "on.relist" and pa("withdrawn")["confirm"] == "cf.relist"
+    assert pa("sold")["label"] == "on.relist"
+    assert viewmodels.portal_action(None, ItemState("X"), [], has_listing=False)["form"] == "f-sync"
+    reserved = c.get("/items/Helm", headers=DE).text
+    assert "Reservieren</button>" in reserved and "Fortsetzen</button>" not in reserved
+    store = Store(settings.db_path)
+    store.save_item(ItemState("Helm", status="reserved", ad_id=3))
+    store.close()
+    page = c.get("/items/Helm", headers=DE).text                                # play replaces pause
+    assert "Fortsetzen</button>" in page and "Reservieren</button>" not in page

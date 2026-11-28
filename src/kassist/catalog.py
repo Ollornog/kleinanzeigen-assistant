@@ -295,12 +295,13 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
     )
 
 
-SOLD_DIR = "verkauft"   # sold items are archived here (with sale.yaml); not an item itself
+SOLD_DIR = "verkauft"   # sold items go here (with sale.yaml); not an item itself
+ARCHIVE_DIR = "archiv"  # items put aside without a sale; not an item itself
 
 
 def is_item_name(name: str) -> bool:
-    """Folder names that are items: not hidden (.papierkorb) and not the sold archive."""
-    return bool(name) and not name.startswith(".") and name != SOLD_DIR
+    """Folder names that are items: not hidden (.papierkorb) and not the sold or archive folder."""
+    return bool(name) and not name.startswith(".") and name not in (SOLD_DIR, ARCHIVE_DIR)
 
 
 def scan(source: Path, cat: Catalog | None = None) -> list[FolderState]:

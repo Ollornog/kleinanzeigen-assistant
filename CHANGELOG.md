@@ -8,9 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- "Delete ad" opens a dialog: only off Kleinanzeigen (folder stays) or completely as sold – the ad is deleted,
-  the folder moves to `<items>/verkauft/<name>` with a `sale.yaml` (sale price, note, date, title, ad id). The
-  "Sold" button opens the same dialog. `verkauft/` is never listed as an item.
+- Item actions in two rows: **Kleinanzeigen** (one state button: publish ad / send changes / apply price /
+  list again / sync; reserve ⇄ resume; sold …; delete ad) and **kassist** (save, approve ⇄ approved, archive,
+  delete). "Publish ad" approves an unapproved item first; "List again" brings a withdrawn or sold item back.
+- Sold …: sale price and note; the ad is deleted, the folder moves to `<items>/verkauft/<name>` with a
+  `sale.yaml` (sale price, note, date, title, ad id).
+- Archive: folder to `<items>/archiv/<name>`. `verkauft/` and `archiv/` are never listed as items.
 - Closing the app window closes the Kleinanzeigen browser once no run holds it; quitting kassist does too.
   Setting `browser.close_with_window` (on by default).
 
@@ -19,6 +22,8 @@ All notable changes to this project are documented here. The format follows
 - No browser `confirm()` pop-ups any more: pause/resume, trash, quit, sending a reply and unsaved edits ask in
   the C22 dialog of the page.
 - Item page: a labelled "Back to all items" button instead of a bare arrow.
+- Delete (trash) and archive delete an online ad first instead of refusing; the trash button moved from the
+  page foot into the kassist row.
 
 - CI: kit 0.73.0 checks unused dependencies in `scripts/check.sh`; `kleinanzeigen-bot` (run as a CLI, never imported)
   is allowed with a reason in `.github/abhaengigkeiten.json`.

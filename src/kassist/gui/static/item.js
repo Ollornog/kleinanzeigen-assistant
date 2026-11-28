@@ -28,7 +28,7 @@
   document.querySelectorAll('[data-guard]').forEach((btn) => btn.addEventListener('click', (ev) => {
     if (!dirty) return;
     ev.preventDefault();
-    unsavedOk(() => btn.click());
+    unsavedOk(() => (btn.form ? btn.form.requestSubmit(btn) : btn.click()));   // past the C22 confirm already
   }));
   // Buttons that open a dialog of the page (delete: only the ad, or completely as sold).
   document.querySelectorAll('[data-open]').forEach((btn) => btn.addEventListener('click', () => {

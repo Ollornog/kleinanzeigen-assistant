@@ -17,8 +17,7 @@ from . import forms
 
 STATE_VARIANT = {"new": "outline", "online": "success", "reserved": "warning", "expired": "muted",
                  "sold": "info", "withdrawn": "muted", "draft": "outline", "error": "destructive"}
-ACTIONS_BY_STATUS = {"online": ["reserve", "sold", "withdraw"], "reserved": ["activate", "sold", "withdraw"],
-                     "expired": ["sold", "withdraw"], "new": ["withdraw"]}
+LIVE = ("online", "reserved")   # an ad exists on Kleinanzeigen
 
 
 def _thumb(folder: Path, images: list[Path]) -> str | None:
@@ -88,30 +87,37 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
         if (schedule := _schedule(folder, raw, cat, listing)) else [],
         "due": actions[0].kind if actions else None,
         "staged": planner.staged(listing, state) if listing else None,
-        "online_action": online_action(listing, state, actions),
+        "portal_action": portal_action(listing, state, actions, has_listing),
         "changed": engine.changed_fields(listing, state) if listing else [],
         "title": raw.get("title") or "",
         "state": state, "status": state.status, "variant": STATE_VARIANT.get(state.status, "outline"),
-        "actions": ACTIONS_BY_STATUS.get(state.status, []) if listing else [],
+        "live": state.status in LIVE,
         "market": raw.get("market") or [],
         "next": "; ".join(f"{a.kind} {a.price} €" for a in actions),
     }
 
 
-def online_action(listing: catalog.Listing | None, state: ItemState, actions: list) -> dict[str, Any]:
-    """The one button that changes the ad on Kleinanzeigen now: its label key and whether it can be used."""
-    if listing is None:
-        return {"label": "on.none", "enabled": False}
-    if not listing.approved:
-        return {"label": "on.approve_first", "enabled": False}
-    if planner.staged(listing, state):
-        return {"label": "on.changes", "enabled": True}
-    kind = actions[0].kind if actions else None
-    label = {"publish": "on.publish", "update_price": "on.price", "update_content": "on.changes",
-             "withdraw": "on.withdraw"}.get(kind)
-    if label:
-        return {"label": label, "enabled": True}
-    return {"label": "on.current" if state.status in ("online", "reserved") else "on.none", "enabled": False}
+def portal_action(listing: catalog.Listing | None, state: ItemState, actions: list,
+                  has_listing: bool = True) -> dict[str, Any]:
+    """The one Kleinanzeigen button that fits the state, so publish / send / price / list again / sync
+    never stand side by side. form: the hidden form it submits; confirm: text key for the dialog."""
+    sync = {"label": "on.sync", "form": "f-sync", "confirm": None, "icon": "refresh-cw"}
+    run = {"form": "f-run", "confirm": None, "icon": "upload"}
+    if not has_listing:
+        return sync
+    if state.status in LIVE:
+        if listing is not None and planner.staged(listing, state):
+            return run | {"label": "on.changes"}
+        label = {"update_price": "on.price", "update_content": "on.changes",
+                 "withdraw": "on.withdraw"}.get(actions[0].kind if actions else "")
+        return run | {"label": label} if label else sync
+    if state.status in planner.FINAL:
+        return run | {"label": "on.relist", "confirm": "cf.relist"}
+    if listing is None or not listing.approved:      # approve and publish in one step (an invalid listing says why)
+        return run | {"label": "on.publish", "confirm": "cf.publish"}
+    if actions and actions[0].kind == "publish":
+        return run | {"label": "on.publish"}
+    return sync                                      # approved, nothing due yet (start date, republish wait)
 
 
 def photos(folder: Path, cfg: dict[str, Any]) -> list[dict[str, Any]]:

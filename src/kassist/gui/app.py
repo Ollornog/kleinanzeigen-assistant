@@ -238,13 +238,22 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
 
     @app.post("/items/{key}/trash")
     def trash_item(key: str):
+        return move_out(key, "trash")
+
+    @app.post("/items/{key}/archive")
+    def archive_item(key: str):
+        return move_out(key, "archive")
+
+    def move_out(key: str, how: str):
+        """Program actions that take the folder out of the list: archive or trash (an online ad goes first)."""
+        do = {"trash": engine.trash_folder, "archive": engine.archive_folder}[how]
         if folder_of(key) is None:
             return back("/", "unknown item", "destructive")
         st = store()
         try:
-            target = engine.trash_folder(settings, st, key)
-            return back("/", f"@ok.trash|{key} → {target.parent.name}/{target.name}", "success")
-        except ValueError as exc:
+            target = do(settings, st, key)
+            return back("/", f"@ok.{how}|{key} → {target.parent.name}/{target.name}", "success")
+        except Exception as exc:  # noqa: BLE001
             return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
         finally:
             st.close()
@@ -300,10 +309,17 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
 
     @app.post("/items/{key}/run")
     def run_now(key: str):
-        if folder_of(key) is None:
+        """The Kleinanzeigen button: publish (approving first if needed), list a withdrawn item again,
+        send changes or apply the price – whatever is due for this item now."""
+        folder = folder_of(key)
+        if folder is None:
             return back("/", "unknown item", "destructive")
         st = store()
         try:
+            engine.relist(st, key)
+            raw = catalog.load_raw(folder)
+            if not raw.get("approved"):
+                catalog.save_listing(folder, raw | {"approved": True}, settings.catalog())
             listing = engine.listings(settings).get(key)
             if listing is not None and planner.staged(listing, st.item(key)) == "pending":
                 engine.approve_changes(settings, st, key)      # "send changes" = approve and send in one step

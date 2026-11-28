@@ -130,8 +130,12 @@ together with the app window"; it starts again when needed); "Quit" in the tray 
 `kassist gui --background` starts with the tray icon only; the setting "start at login" writes an XDG
 autostart entry for that.
 
-"Delete ad" asks what to do: only off Kleinanzeigen (the folder stays), or completely as sold: the ad
-goes, the folder moves to `verkauft/` in the item folder and gets a `sale.yaml` with sale price and note.
+The item page has two rows of actions. **Kleinanzeigen**: one button that changes with the state
+(publish ad – approving the item first if needed –, send changes, apply price, list again, or sync when
+nothing is due), reserve ⇄ resume (on Kleinanzeigen reserved = paused), sold … (sale price and note: the
+ad goes, the folder moves to `verkauft/` with a `sale.yaml`), delete ad (the item stays). **kassist**:
+save, approve ⇄ approved, archive (folder to `archiv/`), delete (folder to `.papierkorb/`); both delete an
+online ad first. `verkauft/` and `archiv/` are never listed as items; move a folder back to restore it.
 Confirmations are dialogs in the page, not browser pop-ups.
 
 Pages: items (state, price, market), item editor (every field of the listing structure, key data,

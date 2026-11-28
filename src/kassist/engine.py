@@ -115,10 +115,11 @@ def _item_folder(settings: Settings, key: str) -> Path:
     return folder
 
 
-def archive_sold(settings: Settings, store: Store, key: str, price: float | None = None, note: str = "",
-                 today: date | None = None) -> Path:
-    """Delete the ad (if it is online or paused), write sale.yaml (sale price, note) into the folder and
-    move the folder to <source>/verkauft/<name>. The state row goes; sale.yaml keeps the record."""
+def _move_out(settings: Settings, store: Store, key: str, dest: str, kind: str, detail: str = "",
+              sale: dict | None = None, stamped: bool = False) -> Path:
+    """Take an item out of the list: delete its ad first if it is online or paused, write sale.yaml when
+    given, move the folder to <source>/<dest>/<name> (<name>-<time> if taken or `stamped`). The state row
+    goes; the event log keeps what happened."""
     folder = _item_folder(settings, key)
     item = store.item(key)
     if item.ad_id is not None and item.status in ("online", "reserved"):
@@ -128,35 +129,49 @@ def archive_sold(settings: Settings, store: Store, key: str, price: float | None
         if not result.ok:
             store.log("error", key, result.error)
             raise RuntimeError(f"delete failed: {result.error}")
-    title = catalog.load_raw(folder).get("title") if (folder / catalog.LISTING_FILE).is_file() else None
-    sale = {"sold_on": (today or date.today()).isoformat(), "price": price, "note": note.strip() or None,
-            "title": title, "ad_id": item.ad_id, "last_ad_price": item.price}
-    (folder / SALE_FILE).write_text(yaml.safe_dump({k: v for k, v in sale.items() if v is not None},
-                                                   allow_unicode=True, sort_keys=False), encoding="utf-8")
-    target = settings.source_dir / catalog.SOLD_DIR / key
-    if target.exists():
+        store.log("withdraw", key, f"delete {item.ad_id} ({kind})")
+    if sale is not None:
+        (folder / SALE_FILE).write_text(yaml.safe_dump({k: v for k, v in sale.items() if v is not None},
+                                                       allow_unicode=True, sort_keys=False), encoding="utf-8")
+    target = settings.source_dir / dest / key
+    if stamped or target.exists():
         target = target.with_name(f"{key}-{datetime.now():%Y%m%d-%H%M%S}")
     target.parent.mkdir(exist_ok=True)
     shutil.move(str(folder), str(target))
     store.delete_item(key)
-    store.log("sold", key, f"{price if price is not None else '-'} EUR → {catalog.SOLD_DIR}/{target.name}"
-              + (f": {note.strip()}" if note.strip() else ""))
+    store.log(kind, key, f"→ {dest}/{target.name}" + (f" {detail}" if detail else ""))
     return target
+
+
+def archive_sold(settings: Settings, store: Store, key: str, price: float | None = None, note: str = "",
+                 today: date | None = None) -> Path:
+    """Sold: ad off the platform, sale.yaml (sale price, note) into the folder, folder to verkauft/."""
+    folder = _item_folder(settings, key)
+    item = store.item(key)
+    title = catalog.load_raw(folder).get("title") if (folder / catalog.LISTING_FILE).is_file() else None
+    sale = {"sold_on": (today or date.today()).isoformat(), "price": price, "note": note.strip() or None,
+            "title": title, "ad_id": item.ad_id, "last_ad_price": item.price}
+    detail = f"{price if price is not None else '-'} EUR" + (f": {note.strip()}" if note.strip() else "")
+    return _move_out(settings, store, key, catalog.SOLD_DIR, "sold", detail, sale=sale)
+
+
+def archive_folder(settings: Settings, store: Store, key: str) -> Path:
+    """Put an item aside without a sale: ad off the platform, folder to archiv/ (move it back to restore)."""
+    return _move_out(settings, store, key, catalog.ARCHIVE_DIR, "archive")
 
 
 def trash_folder(settings: Settings, store: Store, key: str) -> Path:
-    """Move an item folder into <source>/.papierkorb/<name>-<time> (hidden from the list, restorable by
-    moving it back). Refused while the ad is online or paused: delete the ad first."""
-    folder = _item_folder(settings, key)
+    """Delete an item: ad off the platform, folder to .papierkorb/<name>-<time> (restorable by hand)."""
+    return _move_out(settings, store, key, TRASH, "trash", stamped=True)
+
+
+def relist(store: Store, key: str) -> None:
+    """A withdrawn or sold item goes online again: forget the old ad so the planner publishes anew."""
     item = store.item(key)
-    if item.status in ("online", "reserved"):
-        raise ValueError("the ad is still online – delete the ad first")
-    target = settings.source_dir / TRASH / f"{key}-{datetime.now():%Y%m%d-%H%M%S}"
-    target.parent.mkdir(exist_ok=True)
-    shutil.move(str(folder), str(target))
-    store.delete_item(key)
-    store.log("trash", key, str(target))
-    return target
+    if item.status in planner.FINAL:
+        store.save_item(replace(item, status="new", ad_id=None, end_date=None, expired_on=None, last_error=None,
+                                published_hash=None, approved_hash=None, published_snapshot=None))
+        store.log("relist", key, f"was {item.status}")
 
 
 def approve_changes(settings: Settings, store: Store, key: str) -> str:

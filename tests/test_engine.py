@@ -242,3 +242,28 @@ def test_archive_sold_keeps_folder_when_the_delete_fails(env, monkeypatch):
         engine.archive_sold(settings, store, "Helm", 40)
     assert (src / "Helm").is_dir() and not (src / "Helm" / "sale.yaml").exists()
     assert store.item("Helm").status == "online"
+
+
+def test_relist_forgets_the_old_ad_and_publishes_again(env):
+    settings, store, src, account, calls = env
+    add_item(src, "Helm")
+    run(settings, store, TODAY)
+    engine.manual(settings, store, "Helm", "withdraw")
+    assert store.item("Helm").status == "withdrawn" and run(settings, store, TODAY + timedelta(days=1)) == []
+    engine.relist(store, "Helm")
+    item = store.item("Helm")
+    assert item.status == "new" and item.ad_id is None and item.published_hash is None
+    report = run(settings, store, TODAY + timedelta(days=2))
+    assert any("published" in line for line in report) and store.item("Helm").status == "online"
+    engine.relist(store, "Helm")                                   # online: untouched
+    assert store.item("Helm").status == "online"
+
+
+def test_archive_moves_folder_and_deletes_online_ad(env):
+    settings, store, src, account, calls = env
+    add_item(src, "Helm")
+    run(settings, store, TODAY)
+    ad_id = store.item("Helm").ad_id
+    target = engine.archive_folder(settings, store, "Helm")
+    assert target == src / "archiv" / "Helm" and ("delete", str(ad_id)) in calls and ad_id not in account
+    assert not (target / "sale.yaml").exists() and "Helm" not in engine.listings(settings)
