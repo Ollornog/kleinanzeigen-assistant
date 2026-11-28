@@ -26,6 +26,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Price check in the editor runs in the page: the button spins, the market card dims, then only the market
+  card and the median button are loaded again, with the result in the card. No reload, no jump, nothing typed
+  lost (it is saved first). The AI cross-check runs whenever an AI is set up (no checkbox); if the AI fails,
+  the Kleinanzeigen prices still count and the card says why.
+- Key data: choosing or typing a value ticks "in text", emptying it unticks.
 - No browser `confirm()` pop-ups any more: pause/resume, trash, quit, sending a reply and unsaved edits ask in
   the C22 dialog of the page.
 - Item actions are icon buttons (name and explanation as tooltip and `aria-label`), except the state button

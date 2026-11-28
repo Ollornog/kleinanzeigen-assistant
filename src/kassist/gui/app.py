@@ -150,7 +150,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             return back("/", "" if "msg" in flash else "unknown item", "destructive")
         st = store()
         try:
-            return page(request, "item.html", vm=viewmodels.item(settings, st, key), busy=sched.busy(key))
+            return page(request, "item.html", vm=viewmodels.item(settings, st, key), busy=sched.busy(key),
+                        ai_ready=llm.available(settings))
         finally:
             st.close()
 
@@ -160,6 +161,7 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         if folder is None:
             return back("/", "unknown item", "destructive")
         form = await request.form()
+        inline = request.headers.get("x-kassist-inline") == "1"     # price check: the page stays, no reload
         try:
             values = forms.listing_values({k: str(v) for k, v in form.items()}, [str(t) for t in form.getlist("texts")],
                                           [str(n) for n in form.getlist("photos.order")],
@@ -168,12 +170,15 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
                                           [str(o) for o in form.getlist("shipping.options")])
             catalog.save_listing(folder, values, settings.catalog())
         except ValueError as exc:
+            if inline:
+                return JSONResponse({"error": str(exc)}, status_code=422)
             return back(f"/items/{quote(key)}", str(exc), "destructive")
         if form.get("then") == "run":           # the Kleinanzeigen button: save what is typed, then send it
             # run_now is blocking and starts its own event loop (asyncio.run): never on this request's loop
             return await run_in_threadpool(run_now, key)
         if form.get("then") == "prices":        # price check from the editor: what is typed is kept
-            return await run_in_threadpool(enqueue, key, "prices", price_work(key, None, form.get("prices_ai") == "on"))
+            answer = await run_in_threadpool(enqueue, key, "prices", price_work(key, None, auto_ai(folder)))
+            return JSONResponse({"ok": True}) if inline else answer
         return back(f"/items/{quote(key)}", "@ok.saved", "success")
 
     @app.post("/items/{key}/import")
@@ -383,11 +388,16 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         query, ai = str(form.get("query") or "").strip() or None, form.get("ai") == "on"
         return await run_in_threadpool(enqueue, key, "prices", price_work(key, query, ai))
 
+    def auto_ai(folder: Path) -> bool:
+        """The AI cross-check runs whenever an AI is set up and the item has a text to compare with."""
+        return llm.available(settings) and (folder / catalog.LISTING_FILE).is_file()
+
     def price_work(key: str, query: str | None, ai: bool):
         def work(st):
             s = engine.price_check(settings, st, key=key, query=query, ai=ai)
             return "success", f"{s['query']}: median {s.get('median', '–')} €" + (
-                f" · AI {s['ai'].get('median', '–')} €" if s.get("ai") else "")
+                f" · AI {s['ai'].get('median', '–')} €" if s.get("ai") else "") + (
+                f" · AI ❌ {s['ai_error']}" if s.get("ai_error") else "")
         return work
 
     @app.post("/items/{key}/action")

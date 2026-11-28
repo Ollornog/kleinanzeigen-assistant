@@ -118,3 +118,13 @@ def test_example_config_keeps_the_locked_down_claude_command():
     settings = Settings(_merge(DEFAULTS, example))
     cmd = settings["llm"]["command"]
     assert cmd[cmd.index("--tools") + 1] == "" and "--strict-mcp-config" in cmd   # not overridden by the example
+
+
+def test_available_when_any_ai_is_set_up(secrets):
+    settings = Settings(_merge(DEFAULTS, {"llm": {"provider": "mistral", "command": ["no-such-program-x"], "model": ""}}))
+    assert not llm.available(settings)                                      # no program, no Mistral key/model
+    settings.raw["llm"].update(command=["false"])
+    assert llm.available(settings)                                          # the fallback program counts too
+    settings.raw["llm"].update(command=["no-such-program-x"], model="mistral-small")
+    config.set_secret(llm.MISTRAL_KEY, "k", secrets)
+    assert llm.available(settings)

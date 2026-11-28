@@ -5,7 +5,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from kassist import catalog, config, engine
+from kassist import catalog, config, engine, llm
 from kassist.config import DEFAULTS, Settings, _merge
 from kassist.gui import create_app, forms, i18n
 from kassist.inbox import conversation_row
@@ -731,17 +731,38 @@ def test_price_check_saves_what_is_typed_first(gui, monkeypatch):
         seen.append((catalog.load_raw(src / key)["title"], ai))
         return {"query": "helm", "median": 90}
     monkeypatch.setattr(engine, "price_check", fake_check)
-    page = c.get("/items/Helm").text
+    monkeypatch.setattr(llm, "available", lambda s: True)
+    page = c.get("/items/Helm", headers=DE).text
     button = page.split('name="then" value="prices"', 1)[1].split(">", 1)[0]
     assert 'form="listing-form"' in page.split('name="then" value="prices"', 1)[0][-200:] and "data-guard" not in button
-    assert 'name="prices_ai" form="listing-form" data-no-edit' in page        # the AI box is no edit of the item
+    assert "data-inline" in button and "mit KI-Gegencheck" in page and 'id="market-card"' in page
     form = {"title": "Shark Helm Größe M", "description": "x", "pricing.start": "100",
             "category": "Auto, Rad & Boot > Motorradteile & Zubehör", "then": "prices"}
-    r = c.post("/items/Helm", data=form | {"prices_ai": "on"})
-    assert seen == [("Shark Helm Größe M", True)] and "median 90" in r.text     # saved, then checked
-    c.post("/items/Helm", data=form | {"title": "Shark Helm Größe L"})
-    assert seen[-1] == ("Shark Helm Größe L", False)
-    assert "e.target.hasAttribute('data-no-edit'))) return" in c.get("/static/item.js").text
+    r = c.post("/items/Helm", data=form)
+    assert seen == [("Shark Helm Größe M", True)] and "median 90" in r.text     # saved, then checked with AI
+    monkeypatch.setattr(llm, "available", lambda s: False)                    # no AI set up: prices only
+    assert "ohne KI-Gegencheck" in c.get("/items/Helm", headers=DE).text
+    r = c.post("/items/Helm", data=form | {"title": "Shark Helm Größe L"}, headers={"x-kassist-inline": "1"})
+    assert r.json() == {"ok": True} and seen[-1] == ("Shark Helm Größe L", False)   # from the page: no redirect
+    r = c.post("/items/Helm", data=form | {"title": ""}, headers={"x-kassist-inline": "1"})
+    assert r.status_code == 422 and r.json()["error"] and len(seen) == 2       # invalid: the page shows why
+
+
+def test_price_check_in_the_page_updates_only_its_part(gui):
+    c, *_ = gui
+    js = c.get("/static/item.js").text
+    assert "'X-Kassist-Inline': '1'" in js and "['#market-card', '#median-take'].forEach" in js
+    assert "line.textContent = error || (flash ? flash.textContent.trim() : '')" in js   # message in the card, no jump
+    assert "window.kaOwnsDone = () => inlineRunning" in js
+    base = c.get("/items/Helm").text
+    assert "if (window.kaOwnsDone && window.kaOwnsDone()) box.dataset.doneSeq" in base   # no reload over it
+    assert 'id="median-take"' in base and 'id="market-msg" role="status"' in base
+
+
+def test_choosing_key_data_ticks_in_text(gui):
+    c, *_ = gui
+    js = c.get("/static/item.js").text
+    assert "const follow = () => { box.checked = field.value.trim() !== ''; };" in js
 
 
 def test_editor_shows_default_values_instead_of_default(gui):

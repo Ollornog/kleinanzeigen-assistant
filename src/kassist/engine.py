@@ -344,8 +344,11 @@ def price_check(settings: Settings, store: Store, key: str | None = None, query:
         if listing is None:
             raise ValueError("the AI check needs a listing.yaml (title and text of the item)")
         candidates = [o for o in offers if o.price and o.id not in own]
-        summary["ai"] = market_ai.check(lambda prompt: llm.complete(settings, prompt, json_mode=True),
-                                        listing.title, listing.body, candidates)
+        try:
+            summary["ai"] = market_ai.check(lambda prompt: llm.complete(settings, prompt, json_mode=True),
+                                            listing.title, listing.body, candidates)
+        except (llm.LLMError, ValueError) as exc:     # the Kleinanzeigen prices still count without the AI
+            summary["ai_error"] = str(exc)[:200]
     store.add_price_check(key, query, summary, prices.as_rows(offers))
     if listing is not None and (summary.get("used") or summary.get("ai")):
         entry = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "query": query, "offers": summary["found"],

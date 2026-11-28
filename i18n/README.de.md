@@ -16,9 +16,9 @@ Lokaler Assistent für **ein privates Kleinanzeigen-Konto** mit einer Handvoll A
 - Preisplan: Startpreis halten, dann wöchentlich bis zum Mindestpreis senken, dann stehen lassen
 - nach Ablauf: optional neu einstellen (selten, begrenzt, nach einer Wartezeit)
 - Nachrichten: abrufen, Desktop-Benachrichtigung, KI-Antwortentwurf; Antworten aus / als Entwurf / automatisch
-- Preisüberblick: Angebotspreise ähnlicher Anzeigen aus der Kleinanzeigen-Suche, optional mit KI-Gegencheck
+- Preisüberblick: Angebotspreise ähnlicher Anzeigen aus der Kleinanzeigen-Suche, mit KI-Gegencheck, sobald eine KI eingerichtet ist (im Editor: läuft in der Seite, nichts Getipptes geht verloren)
 - Eckdaten je Artikel (Zustand, eigener Kaufpreis, Marktneupreis, Kleinanzeigen-Median, eigene Zeilen):
-  angehakte stehen im Anzeigentext, die übrigen sind Kontext für die KI-Antworten
+  angehakte stehen im Anzeigentext (eine Auswahl setzt den Haken), die übrigen sind Kontext für die KI-Antworten
 - Ordner mit nur einer Textdatei: stumpf übernehmen oder von der KI nur das übernehmen lassen, was im Text steht
 - KI: Claude Code (lokal, eigenes Abo) und/oder Mistral (API), eine aktiv, die andere als Ausweich-KI
 - reservieren / aktivieren / verkauft / zurückziehen in der App (Tray-Symbol, Start beim Anmelden) oder per CLI

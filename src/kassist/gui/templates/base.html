@@ -81,7 +81,11 @@
     // kassist was restarted (e.g. after an update): show the new version, unless edits are unsaved
     if (s.boot && s.boot !== box.dataset.boot && clean()) { location.reload(); return; }
     // a background job finished: its message and the new state come with the reload
-    if (String(s.done_seq) !== box.dataset.doneSeq && clean()) { location.reload(); return; }
+    // (a price check started in the page updates its part itself: item.js, kaOwnsDone)
+    if (String(s.done_seq) !== box.dataset.doneSeq) {
+      if (window.kaOwnsDone && window.kaOwnsDone()) box.dataset.doneSeq = String(s.done_seq);
+      else if (clean()) { location.reload(); return; }
+    }
     const queue = s.queue || [];
     const cur = s.job || queue[0];
     const waiting = queue.length - (s.job ? 0 : 1);

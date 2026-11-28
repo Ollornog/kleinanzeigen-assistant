@@ -6,10 +6,9 @@
   if (!form) return;
   const unsaved = document.getElementById('unsaved');
   let dirty = false;
-  // controls of other forms placed inside the editor (upload) and options of a button (price check with AI,
-  // data-no-edit) are not edits of the item
+  // controls of other forms placed inside the editor (upload) are not edits of the item
   const markDirty = (e) => {
-    if (e && e.target && ((e.target.form && e.target.form !== form) || e.target.hasAttribute('data-no-edit'))) return;
+    if (e && e.target && e.target.form && e.target.form !== form) return;
     dirty = true; if (unsaved) unsaved.hidden = false;
   };
   form.addEventListener('input', markDirty);
@@ -40,20 +39,68 @@
   // and says it is running, the other actions wait. After the submit has started, so its name/value still go.
   const SPINNER = '<svg data-icon-lu="loader-circle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
     + 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+  const spin = (btn, others = true) => {
+    btn.setAttribute('data-spin', '');
+    btn.setAttribute('aria-busy', 'true');
+    const label = btn.dataset.busy;
+    const text = btn.querySelector('span');
+    const svg = btn.querySelector('svg');
+    if (svg) svg.outerHTML = SPINNER; else btn.insertAdjacentHTML('afterbegin', SPINNER);
+    if (label && text) text.textContent = label;
+    else if (label && !(btn.dataset.size || '').startsWith('icon')) btn.lastChild.textContent = label;
+    if (others) document.querySelectorAll('.ka-actions-grid .btn, [data-busy]').forEach((b) => { b.disabled = true; });
+    else btn.disabled = true;
+  };
   document.addEventListener('submit', (ev) => {
     const btn = ev.submitter;
     if (ev.defaultPrevented || !btn || !btn.hasAttribute('data-busy')) return;
-    setTimeout(() => {
-      btn.setAttribute('data-spin', '');
-      btn.setAttribute('aria-busy', 'true');
-      const label = btn.dataset.busy;
-      const text = btn.querySelector('span');
-      const svg = btn.querySelector('svg');
-      if (svg) svg.outerHTML = SPINNER; else btn.insertAdjacentHTML('afterbegin', SPINNER);
-      if (label && text) text.textContent = label;
-      else if (label && !(btn.dataset.size || '').startsWith('icon')) btn.lastChild.textContent = label;
-      document.querySelectorAll('.ka-actions-grid .btn, [data-busy]').forEach((b) => { b.disabled = true; });
-    });
+    setTimeout(() => spin(btn));
+  });
+
+  // Price check (data-inline): save and queue it without leaving the page; the button spins, the market card
+  // dims, and when the job is done only the market parts are loaded again, the message stands in the card (no jump, no reload,
+  // nothing typed lost). base.html leaves that job's end to us (kaOwnsDone).
+  const itemKey = decodeURIComponent(new URL(form.action).pathname.split('/').pop());
+  let inlineRunning = false;
+  window.kaOwnsDone = () => inlineRunning;
+  const swap = (doc, sel) => {
+    const now = document.querySelector(sel);
+    const next = doc.querySelector(sel);
+    if (now && next) now.replaceWith(next);
+  };
+  const reloadMarket = (error) => fetch(location.href, { headers: { accept: 'text/html' } }).then((r) => r.text()).then((html) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    ['#market-card', '#median-take'].forEach((sel) => swap(doc, sel));
+    const seq = doc.getElementById('sync');
+    if (seq) document.getElementById('sync').dataset.doneSeq = seq.dataset.doneSeq;
+    // the job's message goes into the card, not into the banner on top (that would push the page down)
+    const flash = doc.querySelector('.ka-banners .alert');
+    const line = document.getElementById('market-msg');
+    if (line) {
+      line.textContent = error || (flash ? flash.textContent.trim() : '');
+      line.dataset.variant = error ? 'destructive' : (flash ? flash.dataset.variant : '');
+    }
+  }).finally(() => { inlineRunning = false; });
+  const mine = (j) => j && j.key === itemKey && j.kind === 'prices';
+  const waitDone = () => fetch('/status').then((r) => r.json()).then((s) => {
+    if (mine(s.job) || (s.queue || []).some(mine)) { setTimeout(waitDone, 1500); return; }
+    reloadMarket();
+  }).catch(() => setTimeout(waitDone, 3000));
+  form.addEventListener('submit', (ev) => {
+    const btn = ev.submitter;
+    if (!btn || !btn.hasAttribute('data-inline')) return;
+    ev.preventDefault();
+    const data = new FormData(form, btn);
+    inlineRunning = true;
+    spin(btn, false);
+    document.getElementById('market-card')?.setAttribute('aria-busy', 'true');
+    fetch(form.action, { method: 'POST', body: data, headers: { 'X-Kassist-Inline': '1' } })
+      .then((r) => r.json().then((j) => {
+        if (!r.ok) throw new Error(j.error || r.statusText);
+        dirty = false; if (unsaved) unsaved.hidden = true;     // saved
+        waitDone();
+      }))
+      .catch((e) => reloadMarket(e.message));
   });
   window.addEventListener('beforeunload', (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
 
@@ -448,6 +495,16 @@
   }));
   // key data: the ticked ones are previewed where they will stand (after the item text)
   // key data preview: lines in the order of the ad (key data left, reference prices in the price card)
+  // choosing or typing a key data value ticks "in text", emptying it unticks (before the preview updates:
+  // the field's own listener runs before the form's)
+  form.querySelectorAll('[data-fact-show]').forEach((box) => {
+    const prev = box.previousElementSibling;
+    const field = prev?.matches?.('select, [data-fact-extra]') ? prev : prev?.querySelector?.('[data-fact-line]');
+    if (!field) return;
+    const follow = () => { box.checked = field.value.trim() !== ''; };
+    field.addEventListener('input', follow);
+    field.addEventListener('change', follow);
+  });
   const factsPreview = document.getElementById('facts-preview');
   if (factsPreview) {
     const euro = (v) => (Number.isInteger(v) ? `${v} €` : `${v.toFixed(2).replace('.', ',')} €`);

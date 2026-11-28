@@ -150,6 +150,11 @@ def ready(settings: Settings, provider: str) -> bool:
     return bool(command) and find_program(command[0]) is not None
 
 
+def available(settings: Settings) -> bool:
+    """Is any AI set up (the chosen one or the fallback)?"""
+    return any(ready(settings, p) for p in PROVIDERS)
+
+
 def ask(settings: Settings, provider: str, prompt: str, json_mode: bool = False) -> str:
     """One provider, no fallback (used by the test buttons)."""
     cfg = settings["llm"]

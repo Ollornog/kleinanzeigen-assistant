@@ -240,7 +240,7 @@
         <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
         <div class="ka-bar ka-nowrap">
           <input class="input" type="number" step="any" id="f-{{ key }}" name="facts.{{ key }}" value="{{ vm.form['facts.' ~ key] }}" data-fact-line="{{ t['line.' ~ key] }}">
-          {% if key == 'market_used' and vm.last_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-copy-to="f-market_used" data-value="{{ vm.last_median }}" title="{{ t['f.median.take'] }}">{{ vm.last_median }} €</button>{% endif %}
+          {% if key == 'market_used' %}<span id="median-take">{% if vm.last_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-copy-to="f-market_used" data-value="{{ vm.last_median }}" title="{{ t['f.median.take'] }}">{{ vm.last_median }} €</button>{% endif %}</span>{% endif %}
         </div>
         <input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show data-order="{{ order }}" aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}>
         {% endfor %}
@@ -256,7 +256,7 @@
     {{ tri('sell_directly', 'f.sell_directly', 'h.sell_directly') }}
   </section></div>
 
-  <div class="card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">
+  <div class="card" id="market-card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">
     {% if vm.market %}
     <table class="table">
       <thead><tr><th>{{ t['m.when'] }}</th><th class="text-end">min</th><th class="text-end">median</th><th class="text-end">max</th></tr></thead>
@@ -270,9 +270,10 @@
     {% if ai and ai.note %}<p class="ka-muted">{{ ai.note }}</p>{% endif %}
     {% else %}<p class="ka-muted">{{ t['m.none'] }}</p>{% endif %}
     <div class="ka-bar">
-      <label class="ka-checks"><input class="input" type="checkbox" name="prices_ai" form="listing-form" data-no-edit> {{ t['f.ai'] }}</label>
-      <button class="btn" data-variant="secondary" data-size="sm" form="listing-form" name="then" value="prices" data-busy="{{ t['busy.prices'] }}"{{ working('prices') }}>{{ t['tb.prices'] }}</button>
+      <button class="btn" data-variant="secondary" data-size="sm" form="listing-form" name="then" value="prices" data-inline data-busy="{{ t['busy.prices'] }}"{{ working('prices') }}>{{ t['tb.prices'] }}</button>
+      <span class="ka-muted">{{ t['m.with_ai'] if ai_ready else t['m.without_ai'] }}</span>
     </div>
+    <p id="market-msg" role="status"></p>
   </section></div>
 </div>
 </form>

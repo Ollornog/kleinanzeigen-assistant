@@ -181,3 +181,36 @@ def test_ai_adjusted_prices_drop_outliers_and_name_our_specs():
     s = market_ai.summarize(data)
     assert s["comparable"] == 6 and s["outliers"] == 1 and s["max"] == 50 and s["median"] == 45
     assert s["ours"] == "ports: 2x2, monitors: 2 · no-name"
+
+
+def test_failing_ai_keeps_the_kleinanzeigen_prices(tmp_path, monkeypatch):
+    """The AI cross-check runs automatically when an AI is set up: when it fails, the prices still count."""
+    src = tmp_path / "src"
+    (src / "KVM").mkdir(parents=True)
+    (src / "KVM" / "a.jpg").write_bytes(b"\xff\xd8")
+    (src / "KVM" / "listing.yaml").write_text(LISTING, encoding="utf-8")
+    settings = Settings(_merge(DEFAULTS, {"source_dir": str(src), "data_dir": str(tmp_path / "data")}))
+    store = Store(settings.db_path)
+
+    class FakePortal:
+        def __init__(self, *a, **k):
+            pass
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *a):
+            pass
+        async def get_html(self, path):
+            return "".join(f'<article data-adid="{i}"><h3><a href="/s-anzeige/x/{i}">KVM-Switch 2x2 DisplayPort Nr {i}</a>'
+                           f'</h3><p>{p} €</p></article>' for i, p in [(1, 30), (2, 40), (3, 50)])
+
+    def down(s, prompt, json_mode=False):
+        raise llm.LLMError("command: timed out")
+    monkeypatch.setattr(engine, "Portal", FakePortal)
+    monkeypatch.setattr(llm, "complete", down)
+    s = engine.price_check(settings, store, key="KVM", ai=True, sleep=lambda x: None)
+    assert s["median"] == 40 and "ai" not in s and "timed out" in s["ai_error"]
+    [m] = yaml.safe_load((src / "KVM" / "listing.yaml").read_text(encoding="utf-8"))["market"]
+    assert m["median"] == 40
+    monkeypatch.setattr(llm, "complete", lambda s, prompt, json_mode=False: "no json here")
+    assert "JSON" in engine.price_check(settings, store, key="KVM", ai=True, sleep=lambda x: None)["ai_error"]
+    store.close()
