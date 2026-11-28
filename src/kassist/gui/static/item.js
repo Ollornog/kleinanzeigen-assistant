@@ -6,7 +6,11 @@
   if (!form) return;
   const unsaved = document.getElementById('unsaved');
   let dirty = false;
-  const markDirty = () => { dirty = true; if (unsaved) unsaved.hidden = false; };
+  // controls of other forms placed inside the editor (price check, upload) are not edits of the item
+  const markDirty = (e) => {
+    if (e && e.target && e.target.form && e.target.form !== form) return;
+    dirty = true; if (unsaved) unsaved.hidden = false;
+  };
   form.addEventListener('input', markDirty);
   form.addEventListener('change', markDirty);
   form.addEventListener('submit', () => { dirty = false; });

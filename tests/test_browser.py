@@ -11,18 +11,33 @@ class Done:
         self.stdout, self.returncode = out, 0
 
 
-def test_active_window_and_focus_back(monkeypatch):
+def test_active_window_and_focus_back_only_from_the_browser(monkeypatch):
     monkeypatch.setattr(browser.shutil, "which", lambda name: "/usr/bin/" + name)
+    state = {"active": "0x0a200003"}
+    classes = {"0x0a200003": 'WM_CLASS(STRING) = "google-chrome (/x/kassist/chrome-profile)", "Google-chrome"',
+               "0x06200003": 'WM_CLASS(STRING) = "127.0.0.1", "kassist"'}
     calls = []
-    run = lambda args, **kw: calls.append(args) or Done("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x6200003\n")  # noqa: E731
-    assert browser.active_window(run) == "0x6200003"
+
+    def run(args, **kw):
+        calls.append(args)
+        if args[:2] == ["xprop", "-root"]:
+            return Done(f"_NET_ACTIVE_WINDOW(WINDOW): window id # {state['active']}\n")
+        if args[:2] == ["xprop", "-id"]:
+            return Done(classes.get(args[2], ""))
+        return Done()
+    assert browser.active_window(run) == "0x0a200003"
     assert browser.active_window(lambda *a, **k: Done("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x0")) is None
-    browser.focus_back("0x6200003", run)
-    assert calls[-1] == ["wmctrl", "-i", "-a", "0x6200003"]
-    browser.focus_back(None, run)                          # nothing to hand back: no call
-    assert len(calls) == 2
+    browser.focus_back("0x01", "/x/kassist/chrome-profile", run)           # the browser has it: hand back
+    assert calls[-1] == ["wmctrl", "-i", "-a", "0x01"]
+    calls.clear()
+    state["active"] = "0x06200003"                                           # the person moved to kassist
+    browser.focus_back("0x01", "/x/kassist/chrome-profile", run)
+    assert ["wmctrl", "-i", "-a", "0x01"] not in calls                       # focus stays where they are
+    calls.clear()
+    browser.focus_back(None, "/x/kassist/chrome-profile", run)               # nothing to hand back
+    assert calls == []
     monkeypatch.setattr(browser.shutil, "which", lambda name: None)
-    assert browser.active_window(run) is None              # no X11 tools: quietly nothing
+    assert browser.active_window(run) is None                                # no X11 tools: quietly nothing
 
 
 def test_show_while_working_hands_the_focus_back(monkeypatch):
@@ -31,7 +46,7 @@ def test_show_while_working_hands_the_focus_back(monkeypatch):
     events = []
     monkeypatch.setattr(browser, "running", lambda port: True)
     monkeypatch.setattr(browser, "active_window", lambda: "0xabc")
-    monkeypatch.setattr(browser, "focus_back", lambda win: events.append(("back", win)))
+    monkeypatch.setattr(browser, "focus_back", lambda win, taken_by: events.append(("back", win)))
     async def fake_set_window(port, state, url=None, activate=True):
         events.append(("window", activate) if state == "normal" else ("minimize", None))
     monkeypatch.setattr(browser, "_set_window", fake_set_window)

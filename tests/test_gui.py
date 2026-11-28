@@ -762,3 +762,47 @@ def test_default_packages_are_ticked_when_the_item_has_none(gui):
                                 "shipping.enabled": "true", "shipping.options": ["DHL_2"]})
     page = c.get("/items/Helm", headers=DE).text                                 # the item's own choice wins
     assert 'value="DHL_2" checked' in page and 'value="DHL_5" checked' not in page
+
+
+BLOCKING_MODULES = ("engine", "llm", "bot", "browser", "ai_assist_mod")
+
+
+def test_async_routes_never_call_blocking_code_directly():
+    """Engine, bot, browser and AI calls block (some start their own event loop with asyncio.run): an async
+    route must hand them to run_in_threadpool, never call them on the request's event loop."""
+    import ast
+    app_src = (Path(__file__).parent.parent / "src" / "kassist" / "gui" / "app.py").read_text(encoding="utf-8")
+
+    def direct_calls(node):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                continue                                   # nested helpers run in the worker thread
+            if (isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute)
+                    and isinstance(child.func.value, ast.Name) and child.func.value.id in BLOCKING_MODULES
+                    and not child.func.attr.isupper()):
+                yield f"{child.func.value.id}.{child.func.attr} (line {child.lineno})"
+            yield from direct_calls(child)
+    found = [f"{fn.name}: {call}" for fn in ast.walk(ast.parse(app_src)) if isinstance(fn, ast.AsyncFunctionDef)
+             for call in direct_calls(fn)]
+    assert found == []
+
+
+def test_price_check_action_and_reply_run_off_the_event_loop(gui, monkeypatch):
+    import asyncio
+    c, settings, src, _ = gui
+    seen = []
+
+    def loop_using(name, result):                          # like the real engine: blocking, own event loop
+        def fake(settings, st, *args, **kwargs):
+            asyncio.run(asyncio.sleep(0))
+            st.item("Helm")                                # the store is usable in this thread
+            seen.append(name)
+            return result
+        return fake
+    monkeypatch.setattr(engine, "price_check", loop_using("prices", {"query": "helm", "median": 90}))
+    monkeypatch.setattr(engine, "manual", loop_using("reserve", "Helm: reserved"))
+    monkeypatch.setattr(engine, "send_reply", loop_using("send", None))
+    assert "median 90" in c.post("/items/Helm/prices", data={"ai": "on"}).text
+    assert "reserved" in c.post("/items/Helm/action", data={"what": "reserve"}).text
+    c.post("/inbox/c1/send", data={"text": "Hallo"})
+    assert seen == ["prices", "reserve", "send"]

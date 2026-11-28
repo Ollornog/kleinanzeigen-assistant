@@ -37,10 +37,22 @@ def active_window(run=subprocess.run) -> str | None:
     return win if win.startswith("0x") and int(win, 16) else None
 
 
-def focus_back(win: str | None, run=subprocess.run) -> None:
-    """Give the keyboard focus back to `win` (X11, wmctrl). Chrome takes the focus whenever its window
-    appears or is restored, whatever it is told; this hands it straight back."""
+def window_class(win: str, run=subprocess.run) -> str:
+    try:
+        return run(["xprop", "-id", win, "WM_CLASS"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def focus_back(win: str | None, taken_by: str, run=subprocess.run) -> None:
+    """Give the keyboard focus back to `win` (X11, wmctrl), but only if the window that has it now is the
+    Kleinanzeigen browser (its class carries `taken_by`, the profile path). Chrome takes the focus whenever
+    its window appears or is restored; if the person moved on meanwhile (e.g. the kassist window opened),
+    the focus stays where they are."""
     if not win or not shutil.which("wmctrl"):
+        return
+    now = active_window(run)
+    if now is None or now == win or taken_by not in window_class(now, run):
         return
     with contextlib.suppress(OSError, subprocess.SubprocessError):
         run(["wmctrl", "-i", "-a", win], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
@@ -78,7 +90,7 @@ def start(settings: Settings, wait: float = 15, minimized: bool | None = None) -
                 time.sleep(1.5)                     # let the first window appear before minimizing it
                 with contextlib.suppress(Exception):
                     hide(settings)
-                focus_back(before)
+                focus_back(before, str(settings.chrome_profile))
             return True
         time.sleep(0.5)
     raise RuntimeError(f"Chrome did not open port {settings.cdp_port}")
@@ -135,7 +147,7 @@ def show(settings: Settings, url: str | None = None, focus: bool = True) -> None
     _run(_set_window(settings.cdp_port, "normal", url, activate=focus))
     if not focus:
         time.sleep(0.3)                             # Chrome grabs the focus on restore; take it back
-        focus_back(before)
+        focus_back(before, str(settings.chrome_profile))
 
 
 async def _close(port: int) -> None:

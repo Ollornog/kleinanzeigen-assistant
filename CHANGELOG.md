@@ -54,6 +54,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- "asyncio.run() cannot be called from a running event loop" on price check, ad actions and sending a reply: async
+  routes called blocking engine code (which starts its own event loop) directly. All of them, and the AI
+  proposals/test (which blocked the whole server while the AI ran), now run in a worker thread with their own
+  store; a test reads app.py and fails on any direct blocking call in an async route.
+- Opening kassist could hide its own window: the focus was handed back to the window active before the
+  browser started, even after the kassist window had opened. Now the focus is only taken back from the
+  Kleinanzeigen browser itself. The tray raised the wrong window too: `wmctrl -x -a kassist` also matched the
+  browser (profile path …/kassist/chrome-profile); the app window is now found by its exact class.
+- "Unsaved changes" before a price check: ticking "with AI check" counted as an edit of the item.
 - "Send changes" / "Publish ad" from the editor failed with "asyncio.run() cannot be called from a running event
   loop": the save route is async and called the blocking run directly. It now runs in a worker thread; the
   test double runs its own event loop like the real one.

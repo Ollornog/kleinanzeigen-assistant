@@ -77,6 +77,15 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
     def store() -> Store:
         return Store(settings.db_path)
 
+    def blocking(fn, *args, **kwargs):
+        """Engine work (browser, bot, AI; some of it starts its own event loop) for async routes, which
+        call it via run_in_threadpool: the store is opened and closed in that worker thread."""
+        st = store()
+        try:
+            return fn(settings, st, *args, **kwargs)
+        finally:
+            st.close()
+
     def page(request: Request, name: str, **ctx: Any) -> HTMLResponse:
         lang = i18n.pick(request.headers.get("accept-language"))
         kind, msg = flash.pop("msg", ("", ""))
@@ -235,13 +244,15 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         data = await request.json()
         title, body = str(data.get("title") or ""), str(data.get("description") or "")
         complete = lambda prompt: llm.complete(settings, prompt, json_mode=True)  # noqa: E731
-        try:
+
+        def work() -> dict:
             if what == "text":
-                return JSONResponse({"text": ai_assist_mod.improve_text(complete, title, body)})
+                return {"text": ai_assist_mod.improve_text(complete, title, body)}
             if what == "titles":
-                return JSONResponse({"titles": ai_assist_mod.propose_titles(complete, title, body)})
-            return JSONResponse({"categories": ai_assist_mod.propose_categories(
-                complete, title, body, sorted(bot.categories()))})
+                return {"titles": ai_assist_mod.propose_titles(complete, title, body)}
+            return {"categories": ai_assist_mod.propose_categories(complete, title, body, sorted(bot.categories()))}
+        try:
+            return JSONResponse(await run_in_threadpool(work))   # the AI runs for seconds: not on the event loop
         except Exception as exc:  # noqa: BLE001 - shown in the dialog
             return JSONResponse({"error": str(exc)[:300]}, status_code=502)
 
@@ -361,30 +372,25 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         if folder_of(key) is None:
             return back("/", "unknown item", "destructive")
         form = await request.form()
-        st = store()
+        query, ai = str(form.get("query") or "").strip() or None, form.get("ai") == "on"
         try:
-            s = engine.price_check(settings, st, key=key, query=str(form.get("query") or "").strip() or None,
-                                   ai=form.get("ai") == "on")
+            s = await run_in_threadpool(blocking, engine.price_check, key=key, query=query, ai=ai)
             msg = f"{s['query']}: median {s.get('median', '–')} €" + (
                 f" · AI {s['ai'].get('median', '–')} €" if s.get("ai") else "")
             return back(f"/items/{quote(key)}", msg, "success")
         except Exception as exc:  # noqa: BLE001
             return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
-        finally:
-            st.close()
 
     @app.post("/items/{key}/action")
     async def item_action(request: Request, key: str):
         what = str((await request.form()).get("what") or "")
         if folder_of(key) is None or what not in engine.MANUAL:
             return back("/", "unknown action", "destructive")
-        st = store()
         try:
-            return back(f"/items/{quote(key)}", "@ok.done|" + engine.manual(settings, st, key, what), "success")
+            done = await run_in_threadpool(blocking, engine.manual, key, what)
+            return back(f"/items/{quote(key)}", "@ok.done|" + done, "success")
         except Exception as exc:  # noqa: BLE001
             return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
-        finally:
-            st.close()
 
     @app.post("/tick")
     def tick():
@@ -484,7 +490,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             provider = request.query_params.get("provider") or settings["llm"].get("provider", "command")
             if provider not in llm.PROVIDERS:
                 raise ValueError(f"unknown provider {provider!r}")
-            answer = llm.ask(settings, provider, "Antworte nur mit einem kurzen deutschen Satz: Bist du bereit?")
+            answer = await run_in_threadpool(llm.ask, settings, provider,
+                                             "Antworte nur mit einem kurzen deutschen Satz: Bist du bereit?")
         except Exception as exc:  # noqa: BLE001
             return back("/settings#ai", f"❌ {exc}", "destructive")
         return back("/settings#ai", f"@ok.ai|{provider}: {answer[:200]}", "success")
@@ -549,14 +556,11 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         text = drafts_mod.strip_markers(text)
         if not text:
             return back(f"/inbox/{cid}", "empty reply", "destructive")
-        st = store()
         try:
-            engine.send_reply(settings, st, cid, text, int(draft_id) if draft_id.isdigit() else None)
+            await run_in_threadpool(blocking, engine.send_reply, cid, text, int(draft_id) if draft_id.isdigit() else None)
             return back(f"/inbox/{cid}", "@ok.sent", "success")
         except Exception as exc:  # noqa: BLE001
             return back(f"/inbox/{cid}", f"❌ {exc}", "destructive")
-        finally:
-            st.close()
 
     @app.post("/inbox/{cid}/redraft")
     def redraft(cid: str):

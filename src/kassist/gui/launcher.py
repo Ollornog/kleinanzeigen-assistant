@@ -102,11 +102,18 @@ WINDOW_CLASS = "kassist"   # WM_CLASS of the app window (Chrome --class), to fin
 
 
 def focus_window(run: Callable = subprocess.run) -> bool:
-    """Bring the open app window to the front (X11 via wmctrl). False if that is not possible here."""
+    """Bring the open app window to the front (X11 via wmctrl). False if that is not possible here.
+    Matched by its exact window class: `wmctrl -x -a kassist` would also hit the Kleinanzeigen browser,
+    whose class carries the profile path …/kassist/chrome-profile."""
     if not shutil.which("wmctrl"):
         return False
     try:
-        return run(["wmctrl", "-x", "-a", WINDOW_CLASS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        listing = run(["wmctrl", "-lx"], capture_output=True, text=True, timeout=5).stdout
+        win = next((m.group(1) for m in re.finditer(rf"^(0x[0-9a-f]+)\s+-?\d+\s+\S+\.{WINDOW_CLASS}\s", listing, re.M)),
+                   None)
+        if win is None:
+            return False
+        return run(["wmctrl", "-i", "-a", win], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                    timeout=5).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
