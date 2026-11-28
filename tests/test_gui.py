@@ -806,3 +806,13 @@ def test_price_check_action_and_reply_run_off_the_event_loop(gui, monkeypatch):
     assert "reserved" in c.post("/items/Helm/action", data={"what": "reserve"}).text
     c.post("/inbox/c1/send", data={"text": "Hallo"})
     assert seen == ["prices", "reserve", "send"]
+
+
+def test_long_kleinanzeigen_actions_show_that_they_run(gui):
+    c, *_ = gui
+    page = c.get("/items/Helm", headers=DE).text
+    assert 'data-busy="Preise werden geprüft …"' in page and 'class="btn ka-bigbtn ka-state" data-busy="Läuft …"' in page
+    for form in ("f-reserve", "f-withdraw", "f-archive", "f-trash"):
+        assert f'form="{form}" data-guard data-busy' in page, form
+    js = c.get("/static/item.js").text
+    assert "ev.submitter" in js and "data-spin" in js and "[data-busy]" in js

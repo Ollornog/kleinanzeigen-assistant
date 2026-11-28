@@ -18,7 +18,7 @@ body { margin: 0; background: var(--background); color: var(--foreground); overf
 .ka-bigbtn > span { width: min-content; text-align: center; line-height: 1.15; }
 .ka-bigbtns .btn.ka-bigbtn { width: 100%; }
 .ka-bigbtn svg { width: 1.9rem; height: 1.9rem; }
-.ka-bigbtn[data-spin] svg { animation: ka-spin 1.1s linear infinite; }
+.btn[data-spin] svg { animation: ka-spin 1.1s linear infinite; }
 @keyframes ka-spin { to { transform: rotate(360deg); } }
 .ka-syncline { padding: 0 .5rem .5rem; font-size: .78rem; }
 .ka-syncerr { padding: 0 .5rem .5rem; font-size: .78rem; color: var(--destructive); }

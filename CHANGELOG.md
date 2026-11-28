@@ -39,6 +39,8 @@ All notable changes to this project are documented here. The format follows
 - The Kleinanzeigen state button (publish ad / send changes / …) saves what is typed first, then sends it,
   instead of asking about unsaved edits.
 - "Publish ad" no longer asks for confirmation: the click is the decision.
+- Long Kleinanzeigen actions (price check, publish/send, reserve, delete, sold, archive, trash) show that they
+  run: the clicked button spins ("Running …" / "Checking prices …"), the other actions are blocked meanwhile.
 - The Kleinanzeigen browser no longer takes the keyboard focus when it starts or shows itself while the bot
   works: Chrome grabs the focus on every appear/restore, kassist hands it straight back to the window that had it
   (X11: xprop/wmctrl). When a person is needed (login, captcha, "show browser") it still comes to the front.

@@ -35,6 +35,25 @@
     const focus = btn.dataset.focus && document.getElementById(btn.dataset.focus);
     if (focus) focus.focus();
   }));
+  // Long Kleinanzeigen work (price check, publish, reserve, delete …) takes seconds: the clicked button spins
+  // and says it is running, the other actions wait. After the submit has started, so its name/value still go.
+  const SPINNER = '<svg data-icon-lu="loader-circle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+    + 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+  document.addEventListener('submit', (ev) => {
+    const btn = ev.submitter;
+    if (ev.defaultPrevented || !btn || !btn.hasAttribute('data-busy')) return;
+    setTimeout(() => {
+      btn.setAttribute('data-spin', '');
+      btn.setAttribute('aria-busy', 'true');
+      const label = btn.dataset.busy;
+      const text = btn.querySelector('span');
+      const svg = btn.querySelector('svg');
+      if (svg) svg.outerHTML = SPINNER; else btn.insertAdjacentHTML('afterbegin', SPINNER);
+      if (label && text) text.textContent = label;
+      else if (label && !(btn.dataset.size || '').startsWith('icon')) btn.lastChild.textContent = label;
+      document.querySelectorAll('.ka-actions-grid .btn, [data-busy]').forEach((b) => { b.disabled = true; });
+    });
+  });
   window.addEventListener('beforeunload', (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
 
   // --- photos: drag to sort, first = cover ------------------------------------------------------
