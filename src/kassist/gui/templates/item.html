@@ -189,13 +189,6 @@
   <div class="card"><header><h2 class="card-title">{{ t['sec.place'] }}</h2><p class="card-description">{{ t['h.place'] }}</p></header><section class="ka-grid">
     {{ text('location.zipcode', 'f.zipcode') }}
     {{ text('location.city', 'f.city') }}
-    {{ tri('shipping.enabled', 'f.shipping', 'h.shipping') }}
-    <div class="field ka-wide" role="group"><label>{{ t['f.packages'] }}</label>
-      {%- for size, opts in shipping_sizes.items() %}
-      <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
-        {%- for o in opts %} <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
-      {%- endfor %}
-      <p>{{ t['h.packages'] }}</p></div>
   </section></div>
 
   <div class="card"><header><h2 class="card-title">{{ t['sec.republish'] }}</h2><p class="card-description">{{ t['h.republish'] }}</p></header><section class="ka-grid">
@@ -253,6 +246,13 @@
         {% endfor %}
       </div>
       <p>{{ t['h.refprices'] }}</p></div>
+    {{ tri('shipping.enabled', 'f.shipping', 'h.shipping') }}
+    <div class="field" role="group"><label>{{ t['f.packages'] }}</label>
+      {%- for size, opts in shipping_sizes.items() %}
+      <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
+        {%- for o in opts %} <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
+      {%- endfor %}
+      <p>{{ t['h.packages'] }}</p></div>
   </section></div>
 
   <div class="card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">

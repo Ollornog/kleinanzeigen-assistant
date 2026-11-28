@@ -33,7 +33,8 @@ All notable changes to this project are documented here. The format follows
 - An open app window reloads itself when kassist was restarted (e.g. after an update), unless edits are unsaved;
   `/status` carries the server run (`boot`).
 - Item page: a price card on the right above the market (start price large, reduce-to and minimum with €,
-  reference prices own/new/median with their "in the text" tick); the left card keeps the price schedule.
+  reference prices own/new/median with their "in the text" tick, shipping and packages); the left card keeps the
+  price schedule, the place card only the place.
 - Delete (trash) and archive delete an online ad first instead of refusing; the trash button moved from the
   page foot into the kassist row.
 - CI: kit 0.73.0 checks unused dependencies in `scripts/check.sh`; `kleinanzeigen-bot` (run as a CLI, never imported)

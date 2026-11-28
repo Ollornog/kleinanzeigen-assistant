@@ -691,7 +691,8 @@ def test_price_card_on_the_right_with_main_prices_and_reference_prices(gui):
     c, *_ = gui
     page = c.get("/items/Helm", headers=DE).text
     card = page.split('class="card ka-pricecard"', 1)[1].split('<div class="card">', 1)[0]
-    for name in ("pricing.start", "pricing.reduce_to", "pricing.min_sale", "facts.purchase_price", "facts.market_new", "facts.market_used"):
+    for name in ("pricing.start", "pricing.reduce_to", "pricing.min_sale", "facts.purchase_price", "facts.market_new",
+                 "facts.market_used", "shipping.enabled", "shipping.options"):
         assert f'name="{name}"' in card, name                                  # all prices in one card
     assert 'class="field ka-money ka-money-main"' in card and "Vergleichspreise" in card
     assert page.index('ka-pricecard') < page.index("Markt (letzte Suchen)")   # above the market

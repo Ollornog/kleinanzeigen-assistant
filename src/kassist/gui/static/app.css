@@ -183,3 +183,6 @@ form.ka-inline { display: inline; }
 .ka-refprices { display: grid; grid-template-columns: max-content 1fr max-content; gap: .4rem .6rem; align-items: center; }
 .ka-refprices > label { font-size: .85rem; }
 .ka-refprices .input[type=number] { width: 100%; min-width: 0; }
+/* packages in the narrow price card: size, then two packages per line, aligned */
+.ka-pricecard .ka-packages { display: grid; grid-template-columns: 4.5rem 1fr 1fr; gap: .35rem .5rem; }
+.ka-pricecard .ka-packages > label:nth-of-type(2n+1) { grid-column-start: 2; }
