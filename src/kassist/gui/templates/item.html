@@ -97,7 +97,6 @@
 {% else %}
 
 <form id="f-upload" method="post" action="{{ base }}/photos" enctype="multipart/form-data" hidden></form>
-<form id="f-prices" method="post" action="{{ base }}/prices" hidden></form>
 
 <form id="listing-form" method="post" action="{{ base }}" class="ka-cols" data-confirm-text="{{ t['confirm'] }}" data-unsaved-text="{{ t['tb.unsaved'] }}">
 <input type="hidden" name="approved" id="approved" value="{{ 'on' if vm.form.approved else '' }}">
@@ -271,8 +270,8 @@
     {% if ai and ai.note %}<p class="ka-muted">{{ ai.note }}</p>{% endif %}
     {% else %}<p class="ka-muted">{{ t['m.none'] }}</p>{% endif %}
     <div class="ka-bar">
-      <label class="ka-checks"><input class="input" type="checkbox" name="ai" form="f-prices"> {{ t['f.ai'] }}</label>
-      <button class="btn" data-variant="secondary" data-size="sm" form="f-prices" data-guard data-busy="{{ t['busy.prices'] }}"{{ working('prices') }}>{{ t['tb.prices'] }}</button>
+      <label class="ka-checks"><input class="input" type="checkbox" name="prices_ai" form="listing-form" data-no-edit> {{ t['f.ai'] }}</label>
+      <button class="btn" data-variant="secondary" data-size="sm" form="listing-form" name="then" value="prices" data-busy="{{ t['busy.prices'] }}"{{ working('prices') }}>{{ t['tb.prices'] }}</button>
     </div>
   </section></div>
 </div>

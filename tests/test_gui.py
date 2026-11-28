@@ -723,6 +723,27 @@ def test_publish_or_send_button_saves_the_form_first(gui, monkeypatch):
     assert seen == ["Shark Helm Größe M"]
 
 
+def test_price_check_saves_what_is_typed_first(gui, monkeypatch):
+    c, settings, src, _ = gui
+    seen = []
+
+    def fake_check(s, st, key=None, query=None, ai=False):
+        seen.append((catalog.load_raw(src / key)["title"], ai))
+        return {"query": "helm", "median": 90}
+    monkeypatch.setattr(engine, "price_check", fake_check)
+    page = c.get("/items/Helm").text
+    button = page.split('name="then" value="prices"', 1)[1].split(">", 1)[0]
+    assert 'form="listing-form"' in page.split('name="then" value="prices"', 1)[0][-200:] and "data-guard" not in button
+    assert 'name="prices_ai" form="listing-form" data-no-edit' in page        # the AI box is no edit of the item
+    form = {"title": "Shark Helm Größe M", "description": "x", "pricing.start": "100",
+            "category": "Auto, Rad & Boot > Motorradteile & Zubehör", "then": "prices"}
+    r = c.post("/items/Helm", data=form | {"prices_ai": "on"})
+    assert seen == [("Shark Helm Größe M", True)] and "median 90" in r.text     # saved, then checked
+    c.post("/items/Helm", data=form | {"title": "Shark Helm Größe L"})
+    assert seen[-1] == ("Shark Helm Größe L", False)
+    assert "e.target.hasAttribute('data-no-edit'))) return" in c.get("/static/item.js").text
+
+
 def test_editor_shows_default_values_instead_of_default(gui):
     c, settings, src, cfg_path = gui
     page = c.get("/items/Helm", headers=DE).text
@@ -826,14 +847,14 @@ def test_background_job_answers_at_once_spins_and_reports(gui, monkeypatch):
     r = c.post("/items/Helm/prices", data={}, headers=DE, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/items/Helm"      # back at once
     page = c.get("/items/Helm", headers=DE).text
-    button = page.split('form="f-prices" data-guard', 1)[1].split(">", 1)[0]
+    button = page.split('name="then" value="prices"', 1)[1].split(">", 1)[0]
     assert "data-spin disabled" in button                                         # the pressed button spins
     assert "Preise prüfen: Helm" in page                                          # the sidebar says what runs
     assert c.get("/status").json()["job"] is None and c.get("/status").json()["queue"][0]["kind"] == "prices"
     sched._run_job(sched._jobs.popleft())                                         # the loop's turn
     assert c.get("/status").json()["done_seq"] == 1
     page = c.get("/items/Helm", headers=DE).text
-    assert "helm: median 90 €" in page and "data-spin disabled" not in page.split('form="f-prices" data-guard', 1)[1].split(">", 1)[0]
+    assert "helm: median 90 €" in page and "data-spin disabled" not in page.split('name="then" value="prices"', 1)[1].split(">", 1)[0]
 
 
 def test_item_gone_after_a_job_shows_the_jobs_message(gui):

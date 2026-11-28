@@ -172,6 +172,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         if form.get("then") == "run":           # the Kleinanzeigen button: save what is typed, then send it
             # run_now is blocking and starts its own event loop (asyncio.run): never on this request's loop
             return await run_in_threadpool(run_now, key)
+        if form.get("then") == "prices":        # price check from the editor: what is typed is kept
+            return await run_in_threadpool(enqueue, key, "prices", price_work(key, None, form.get("prices_ai") == "on"))
         return back(f"/items/{quote(key)}", "@ok.saved", "success")
 
     @app.post("/items/{key}/import")
@@ -379,12 +381,14 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             return back("/", "unknown item", "destructive")
         form = await request.form()
         query, ai = str(form.get("query") or "").strip() or None, form.get("ai") == "on"
+        return await run_in_threadpool(enqueue, key, "prices", price_work(key, query, ai))
 
+    def price_work(key: str, query: str | None, ai: bool):
         def work(st):
             s = engine.price_check(settings, st, key=key, query=query, ai=ai)
             return "success", f"{s['query']}: median {s.get('median', '–')} €" + (
                 f" · AI {s['ai'].get('median', '–')} €" if s.get("ai") else "")
-        return await run_in_threadpool(enqueue, key, "prices", work)
+        return work
 
     @app.post("/items/{key}/action")
     async def item_action(request: Request, key: str):

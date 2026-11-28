@@ -58,6 +58,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Price check lost what was typed in the editor: it sent its own form and reloaded the page. It now saves the
+  editor first (like "Send changes"), then queues the check; ticking "with AI" is no longer an unsaved edit.
 - "asyncio.run() cannot be called from a running event loop" on price check, ad actions and sending a reply: async
   routes called blocking engine code (which starts its own event loop) directly. All of them, and the AI
   proposals/test (which blocked the whole server while the AI ran), now run in a worker thread with their own

@@ -6,9 +6,10 @@
   if (!form) return;
   const unsaved = document.getElementById('unsaved');
   let dirty = false;
-  // controls of other forms placed inside the editor (price check, upload) are not edits of the item
+  // controls of other forms placed inside the editor (upload) and options of a button (price check with AI,
+  // data-no-edit) are not edits of the item
   const markDirty = (e) => {
-    if (e && e.target && e.target.form && e.target.form !== form) return;
+    if (e && e.target && ((e.target.form && e.target.form !== form) || e.target.hasAttribute('data-no-edit'))) return;
     dirty = true; if (unsaved) unsaved.hidden = false;
   };
   form.addEventListener('input', markDirty);
