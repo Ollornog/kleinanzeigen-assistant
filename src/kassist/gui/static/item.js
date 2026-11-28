@@ -432,8 +432,9 @@
       factsBox.querySelectorAll('[data-fact-show]').forEach((box) => {
         if (!box.checked) return;
         const row = [box.previousElementSibling, box.previousElementSibling?.previousElementSibling];
-        const cond = box.name === 'facts.condition.show' ? document.getElementById('f-condition') : null;
-        if (cond) { const o = cond.selectedOptions[0]; if (o && o.dataset.text) lines.push(o.dataset.text); return; }
+        if (row[0]?.tagName === 'SELECT') {          // condition, function, bought used: the chosen option's line
+          const o = row[0].selectedOptions[0]; if (o && o.dataset.text) lines.push(o.dataset.text); return;
+        }
         const num = row[0]?.querySelector?.('[data-fact-line]');
         if (num) {
           const v = parseFloat((num.value || '').replace(',', '.'));

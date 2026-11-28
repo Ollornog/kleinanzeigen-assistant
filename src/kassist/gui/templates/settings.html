@@ -78,6 +78,9 @@
       </div>
       <div class="field" role="group"><label>{{ t['set.default_texts'] }}</label>
         <div class="ka-checks">{% for b in vm.blocks %}<label><input class="input" type="checkbox" name="d.texts" value="{{ b.key }}"{% if b.key in vm.d.texts %} checked{% endif %}> {{ b.key }}</label>{% endfor %}</div></div>
+      <div class="field" role="group"><label>{{ t['set.fact_show'] }}</label>
+        <div class="ka-checks">{% for k in ['condition', 'function', 'bought_used', 'purchase_price', 'market_new', 'market_used'] %}<label><input class="input" type="checkbox" name="d.fact_show" value="{{ k }}"{% if vm.d.fact_show[k] %} checked{% endif %}> {{ t['f.' ~ k] }}</label>{% endfor %}</div>
+        <p>{{ t['set.fact_show.hint'] }}</p></div>
     </section></div>
     <div class="card"><header><h2 class="card-title">{{ t['set.price_defaults'] }}</h2></header><section class="ka-stack">
       <div class="ka-grid">

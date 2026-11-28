@@ -105,6 +105,8 @@ photos: {order: [b.jpg, a.jpg], skip: [c.jpg]}    # erstes = Titelbild
 attributes: {condition_s: like_new}   # optionale Kategoriefelder
 facts:                    # Eckdaten; show: true = Zeile unter dem Artikeltext, false = nur KI-Kontext
   condition: {value: like_new}                 # Satz aus der Config "condition_texts"
+  function: {value: flawless}                 # flawless | ok | defect (einwandfrei, in Ordnung, defekt)
+  bought_used: {value: true, show: false}      # gebraucht gekauft (true) oder aus erster Hand (false)
   purchase_price: {value: 459, show: false}    # "Kaufpreis: 459 €"
   market_new: {value: 399, show: false}        # "Marktneupreis: 399 €"
   market_used: {value: 310, show: false}       # Kleinanzeigen-Median, Knopf im Editor

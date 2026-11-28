@@ -661,3 +661,27 @@ def test_shipping_packages_in_editor_and_settings(gui):
     assert 'value="Hermes_L" checked' in page and 'value="DHL_10" checked' not in page
     sp = c.get("/settings", headers=DE).text
     assert 'name="d.shipping_options" value="Hermes_Päckchen"' in sp
+
+
+def test_function_bought_used_round_trip_and_show_defaults_from_settings(gui):
+    c, settings, src, cfg_path = gui
+    base = {"title": "Shark Helm Größe S", "description": "x", "pricing.start": "100"}
+    c.post("/items/Helm", data=base | {"facts.function": "ok", "facts.function.show": "on", "facts.bought_used": "true"})
+    data = yaml.safe_load((src / "Helm" / "listing.yaml").read_text(encoding="utf-8"))
+    assert data["facts"]["function"] == {"value": "ok", "show": True}
+    assert data["facts"]["bought_used"] == {"value": True, "show": False}
+    page = c.get("/items/Helm", headers=DE).text
+    assert '<option value="true" data-text="Gebraucht gekauft (aus zweiter Hand)" selected>' in page
+    assert 'data-text="Funktion: in Ordnung" selected' in page
+    # settings: "in the text" defaults; an item without the value takes them for its tick
+    form = {k: v for k, v in {"source_dir": str(src), "d.fact_show": ["function", "market_new"],
+                              "l.pause_min": "45", "l.pause_max": "150", "a.sync_hours": "24",
+                              "a.inbox_minutes": "10"}.items()}
+    c.post("/settings", data=form)
+    assert settings.raw["listing_defaults"]["facts"]["market_new"] == {"show": True}
+    assert settings.raw["listing_defaults"]["facts"]["condition"] == {"show": False}
+    page = c.get("/items/Neu", headers=DE).text            # no listing yet: nothing to tick
+    (src / "Neu" / "listing.yaml").write_text("title: KVM\ndescription: x\npricing: {start: 40}\n", encoding="utf-8")
+    page = c.get("/items/Neu", headers=DE).text
+    assert 'name="facts.market_new.show" data-fact-show aria-label="im Text" checked' in page
+    assert 'name="facts.condition.show" data-fact-show aria-label="im Text" checked' not in page

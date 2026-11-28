@@ -327,3 +327,23 @@ def test_shipping_takes_packages_of_one_size_not_a_price(tmp_path):
                       ({"enabled": True}, "choose at least one package")):
         with pytest.raises(ValueError, match=msg):
             shipping_options(ship, True)
+
+
+def test_function_and_bought_used_lines_and_show_defaults(tmp_path):
+    from kassist.catalog import Catalog, listing_from_dict
+    folder = tmp_path / "Helm"
+    folder.mkdir()
+    (folder / "a.jpg").write_bytes(b"\xff\xd8")
+    raw = {"title": "Helm", "description": "Text.", "pricing": {"start": 50},
+           "facts": {"function": {"value": "flawless"}, "bought_used": {"value": True, "show": False},
+                     "purchase_price": {"value": 80}}}
+    cat = Catalog(defaults={"facts": {"purchase_price": {"show": False}}})      # settings: price not in the text
+    li = listing_from_dict(folder, raw, cat)
+    assert li.description == "Text.\n\nFunktion: einwandfrei"
+    assert ("Herkunft", "Gebraucht gekauft (aus zweiter Hand)", False) in li.facts   # AI context only
+    assert ("Funktion", "einwandfrei", True) in li.facts
+    raw["facts"]["bought_used"] = {"value": "nein"}
+    assert "Aus erster Hand" in listing_from_dict(folder, raw, Catalog()).description
+    for bad, msg in (({"function": {"value": "kaputt"}}, "facts.function"), ({"bought_used": {"value": "vielleicht"}}, "bought_used")):
+        with pytest.raises(ValueError, match=msg):
+            listing_from_dict(folder, raw | {"facts": bad}, Catalog())

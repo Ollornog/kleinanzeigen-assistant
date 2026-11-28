@@ -29,9 +29,31 @@ TOP_LEVEL = {"approved", "title", "description", "category", "seller", "texts", 
 CONDITIONS = ("new_sealed", "new", "like_new", "very_good", "good", "used", "defect")
 # key data of an item: (key, line in the ad text, shown by default). `show: false` keeps a value as
 # context for the AI (reply drafts) without putting it into the ad.
-FACTS = (("condition", None, True), ("purchase_price", "Kaufpreis: {v}", True),
+FACTS = (("condition", None, True), ("function", None, True), ("bought_used", None, True),
+         ("purchase_price", "Kaufpreis: {v}", True),
          ("market_new", "Marktneupreis: {v}", False), ("market_used", "Gebraucht gehandelt um: {v}", False))
 PRICE_FACTS = ("purchase_price", "market_new", "market_used")
+FUNCTIONS = ("flawless", "ok", "defect")
+# choice facts: value -> (label in the key data, line in the ad text); the ad text is German like the site
+CHOICE_FACTS: dict[str, tuple[str, dict[Any, str]]] = {
+    "function": ("Funktion", {"flawless": "Funktion: einwandfrei", "ok": "Funktion: in Ordnung",
+                              "defect": "Funktion: defekt"}),
+    "bought_used": ("Herkunft", {True: "Gebraucht gekauft (aus zweiter Hand)", False: "Aus erster Hand"}),
+}
+
+
+def _choice(key: str, value: Any) -> Any:
+    """A choice fact's value as stored: function names, bought_used as a bool (yaml true/false or yes/no)."""
+    if key == "bought_used":
+        text = str(value).strip().lower()
+        if text in ("true", "yes", "ja", "1"):
+            return True
+        if text in ("false", "no", "nein", "0"):
+            return False
+        raise ValueError("facts.bought_used must be true or false")
+    if value not in FUNCTIONS:
+        raise ValueError(f"facts.function must be one of {', '.join(FUNCTIONS)}")
+    return value
 MARKET_MARKER = "# --- market: written by `kassist prices`, keeps the last 3 checks; edits below are overwritten ---"
 MARKET_KEEP = 3
 
@@ -146,6 +168,13 @@ def _facts(raw: dict[str, Any], cat: Catalog) -> tuple[str | None, float | None,
             text = (cat.condition_texts.get(value) or "").strip()
             facts.append(("Zustand", text or value, show))
             if show and text:
+                shown.append(text)
+            continue
+        if key in CHOICE_FACTS:
+            label, lines = CHOICE_FACTS[key]
+            text = lines[_choice(key, value)]
+            facts.append((label, text.split(": ", 1)[-1], show))
+            if show:
                 shown.append(text)
             continue
         try:

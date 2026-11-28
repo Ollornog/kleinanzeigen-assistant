@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 - Sold …: sale price and note; the ad is deleted, the folder moves to `<items>/verkauft/<name>` with a
   `sale.yaml` (sale price, note, date, title, ad id).
 - Archive: folder to `<items>/archiv/<name>`. `verkauft/` and `archiv/` are never listed as items.
+- Key data **function** (flawless / ok / defect → "Funktion: …") and **bought used** (second / first hand).
+  Settings → Templates: which key data go into the ad text by default, like the standard texts.
 - Closing the app window closes the Kleinanzeigen browser once no run holds it; quitting kassist does too.
   Setting `browser.close_with_window` (on by default).
 

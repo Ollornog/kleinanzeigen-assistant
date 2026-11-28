@@ -10,8 +10,10 @@ TEXT_FIELDS = ("title", "description", "category", "seller", "pricing.type", "pr
 INT_FIELDS = ("pricing.start", "pricing.reduce_to", "pricing.min_sale", "pricing.schedule.hold_days", "pricing.schedule.steps",
               "pricing.schedule.every_days", "republish.after_days", "republish.max")
 FLOAT_FIELDS: tuple[str, ...] = ()
-FACT_KEYS = ("condition", "purchase_price", "market_new", "market_used")
-FACT_SHOW_DEFAULT = {"condition": True, "purchase_price": True, "market_new": False, "market_used": False}
+FACT_KEYS = ("condition", "function", "bought_used", "purchase_price", "market_new", "market_used")
+CHOICE_KEYS = ("condition", "function", "bought_used")      # a choice, not a number
+FACT_SHOW_DEFAULT = {"condition": True, "function": True, "bought_used": True, "purchase_price": True,
+                     "market_new": False, "market_used": False}
 TRI_FIELDS = ("shipping.enabled", "republish.enabled")     # "" = default, "true", "false"
 
 
@@ -102,7 +104,8 @@ def _facts_values(form: Mapping[str, str], extra: Mapping[str, list[str]]) -> di
         raw = (form.get(f"facts.{key}") or "").strip()
         if not raw:
             continue
-        value: Any = raw if key == "condition" else _number(raw, f"facts.{key}", float)
+        value: Any = (raw == "true" if key == "bought_used" else raw) if key in CHOICE_KEYS \
+            else _number(raw, f"facts.{key}", float)
         if isinstance(value, float) and value == int(value):
             value = int(value)
         out[key] = {"value": value, "show": form.get(f"facts.{key}.show") == "on"}
@@ -115,8 +118,10 @@ def _facts_values(form: Mapping[str, str], extra: Mapping[str, list[str]]) -> di
     return out
 
 
-def listing_form(raw: Mapping[str, Any]) -> dict[str, str]:
-    """listing.yaml values to form field strings (the reverse of listing_values)."""
+def listing_form(raw: Mapping[str, Any], show_defaults: Mapping[str, bool] | None = None) -> dict[str, str]:
+    """listing.yaml values to form field strings (the reverse of listing_values). `show_defaults`: the
+    settings' "in the text" default per key data field, for fields the item has not filled in yet."""
+    show_defaults = {**FACT_SHOW_DEFAULT, **(show_defaults or {})}
     out: dict[str, str] = {}
     for path in TEXT_FIELDS + INT_FIELDS + FLOAT_FIELDS:
         value = _get(raw, path)
@@ -128,8 +133,10 @@ def listing_form(raw: Mapping[str, Any]) -> dict[str, str]:
     out["shipping.options"] = list(_get(raw, "shipping.options") or [])
     for key in FACT_KEYS:
         entry = _get(raw, f"facts.{key}") or {}
-        out[f"facts.{key}"] = "" if entry.get("value") is None else str(entry["value"])
-        out[f"facts.{key}.show"] = "on" if entry.get("show", FACT_SHOW_DEFAULT[key]) else ""
+        value = entry.get("value")
+        out[f"facts.{key}"] = "" if value is None else ("true" if value else "false") if isinstance(value, bool) \
+            else str(value)
+        out[f"facts.{key}.show"] = "on" if entry.get("show", show_defaults[key]) else ""
     out["fixed_step"] = "on" if out["pricing.schedule.step"] and not out["pricing.schedule.steps"] else ""
     out["attributes"] = "\n".join(f"{k}: {v}" for k, v in (raw.get("attributes") or {}).items())
     out["price_check.exclude"] = ", ".join(_get(raw, "price_check.exclude") or [])
@@ -175,6 +182,8 @@ def settings_values(form: Mapping[str, str], rows: Mapping[str, list[str]], curr
         defaults["seller"] = seller
     else:
         defaults.pop("seller", None)
+    ticked = set(rows.get("d.fact_show", []))
+    defaults["facts"] = {k: {"show": k in ticked} for k in FACT_KEYS}   # "in the text" default per key data field
     names = {k.lower(): k for k in blocks}
     defaults["texts"] = [names[t.lower()] for t in rows.get("d.texts", []) if t.lower() in names]
     sched = {}

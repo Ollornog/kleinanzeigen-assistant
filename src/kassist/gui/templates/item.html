@@ -119,6 +119,12 @@
         <select class="select" id="f-condition" name="facts.condition"><option value="">–</option>
           {% for c in vm.conditions %}<option value="{{ c.key }}" data-text="{{ c.text }}"{% if vm.form['facts.condition'] == c.key %} selected{% endif %}>{{ t['cond.' ~ c.key] }}</option>{% endfor %}</select>
         <input class="input" type="checkbox" name="facts.condition.show" data-fact-show aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.condition.show'] %} checked{% endif %}>
+        {% for key, opts in [('function', vm.functions), ('bought_used', vm.bought_used)] %}
+        <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
+        <select class="select" id="f-{{ key }}" name="facts.{{ key }}"><option value="">–</option>
+          {% for o in opts %}<option value="{{ o.key }}" data-text="{{ o.text }}"{% if vm.form['facts.' ~ key] == o.key %} selected{% endif %}>{{ t[key ~ '.' ~ o.key] }}</option>{% endfor %}</select>
+        <input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}>
+        {% endfor %}
         {% for key, extra in [('purchase_price', ''), ('market_new', ''), ('market_used', 'median')] %}
         <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
         <div class="ka-bar ka-nowrap">

@@ -449,7 +449,7 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         form = await request.form()
         rows = {k: [str(v) for v in form.getlist(k)] for k in
                 ("seller.key", "seller.name", "seller.zipcode", "seller.city", "block.key", "block.text", "d.texts",
-                 "d.shipping_options")}
+                 "d.shipping_options", "d.fact_show")}
         try:
             raw = forms.settings_values({k: str(v) for k, v in form.items()}, rows, settings.raw)
             key = str(form.get("llm.key") or "").strip()
@@ -469,7 +469,7 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         form = await request.form()
         rows = {k: [str(v) for v in form.getlist(k)] for k in
                 ("seller.key", "seller.name", "seller.zipcode", "seller.city", "block.key", "block.text", "d.texts",
-                 "d.shipping_options")}
+                 "d.shipping_options", "d.fact_show")}
         try:
             raw = forms.settings_values({k: str(v) for k, v in form.items()}, rows, settings.raw)
             key = str(form.get("llm.key") or "").strip()

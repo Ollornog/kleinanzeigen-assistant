@@ -17,6 +17,12 @@ facts:                     # key data; show: true puts it under the item text, f
   condition:
     value:                 # new_sealed | new | like_new | very_good | good | used | defect / Zustand
     show:                  # condition sentence in the text (true)
+  function:
+    value:                 # flawless | ok | defect / Funktion: einwandfrei, in Ordnung, defekt
+    show:                  # (true)
+  bought_used:
+    value:                 # true = bought second hand / gebraucht gekauft, false = first hand
+    show:                  # (true)
   purchase_price:
     value:                 # what you paid, EUR / eigener Kaufpreis
     show:                  # (true)

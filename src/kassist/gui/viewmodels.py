@@ -75,9 +75,12 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
         "key": key, "has_listing": has_listing, "importable": bool(drafts) and not has_listing,
         "sources": [p.name for p in catalog.text_sources(folder)] if not has_listing else [], "error": error,
         "conditions": [{"key": c, "text": cat.condition_texts.get(c, "")} for c in catalog.CONDITIONS],
+        "functions": [{"key": f, "text": catalog.CHOICE_FACTS["function"][1][f]} for f in catalog.FUNCTIONS],
+        "bought_used": [{"key": k, "text": catalog.CHOICE_FACTS["bought_used"][1][v]}
+                        for k, v in (("true", True), ("false", False))],
         "extra_facts": list(((raw.get("facts") or {}).get("extra") or [])) + [{"label": "", "value": "", "show": True}],
         "last_median": next((m.get("median") for m in raw.get("market") or [] if isinstance(m, dict) and m.get("median")), None),
-        "form": forms.listing_form(raw), "texts": [{"key": k, "text": v, "checked": k in texts_checked}
+        "form": forms.listing_form(raw, fact_show(defaults)), "texts": [{"key": k, "text": v, "checked": k in texts_checked}
                                                     for k, v in cat.text_blocks.items()],
         "sellers": sorted(cat.sellers), "default_seller": defaults.get("seller") or "",
         "placeholders": _placeholders(listing, defaults),
@@ -95,6 +98,12 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
         "market": raw.get("market") or [],
         "next": "; ".join(f"{a.kind} {a.price} €" for a in actions),
     }
+
+
+def fact_show(defaults: dict[str, Any]) -> dict[str, bool]:
+    """The settings' "in the text" default per key data field (listing_defaults.facts.<key>.show)."""
+    facts = defaults.get("facts") or {}
+    return {k: bool((facts.get(k) or {}).get("show", forms.FACT_SHOW_DEFAULT[k])) for k in forms.FACT_KEYS}
 
 
 def portal_action(listing: catalog.Listing | None, state: ItemState, actions: list,
@@ -178,7 +187,7 @@ def settings_view(settings: Settings) -> dict[str, Any]:
         "sellers": [{"key": k, "name": v.get("name", ""), "zipcode": (v.get("location") or {}).get("zipcode", ""),
                      "city": (v.get("location") or {}).get("city", "")} for k, v in (raw.get("sellers") or {}).items()],
         "blocks": [{"key": k, "text": v} for k, v in (raw.get("text_blocks") or {}).items()],
-        "d": {"seller": d.get("seller", ""), "texts": d.get("texts") or [], "type": (d.get("pricing") or {}).get("type", "NEGOTIABLE"),
+        "d": {"seller": d.get("seller", ""), "texts": d.get("texts") or [], "fact_show": fact_show(d), "type": (d.get("pricing") or {}).get("type", "NEGOTIABLE"),
               "hold_days": sched.get("hold_days", ""), "step": sched.get("step", ""), "every_days": sched.get("every_days", ""),
               "steps": sched.get("steps", ""), "shipping_options": (d.get("shipping") or {}).get("options") or [],
               "shipping": bool((d.get("shipping") or {}).get("enabled")), "republish": bool(rep.get("enabled", True)),

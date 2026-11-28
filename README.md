@@ -103,6 +103,8 @@ photos: {order: [b.jpg, a.jpg], skip: [c.jpg]}    # first = cover
 attributes: {condition_s: like_new}   # optional category fields
 facts:                    # key data; show: true = line under the item text, false = AI context only
   condition: {value: like_new}                 # sentence from config "condition_texts"
+  function: {value: flawless}                 # flawless | ok | defect
+  bought_used: {value: true, show: false}      # bought second hand (true) or first hand (false)
   purchase_price: {value: 459, show: false}    # "Kaufpreis: 459 €"
   market_new: {value: 399, show: false}        # "Marktneupreis: 399 €"
   market_used: {value: 310, show: false}       # Kleinanzeigen median, button in the editor
