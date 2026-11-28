@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ lang }}">
+<html lang="{{ lang }}" data-confirm-title="{{ t['dlg.title'] }}" data-confirm-ok="{{ t['dlg.ok'] }}" data-confirm-cancel="{{ t['del.cancel'] }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +34,7 @@
     <a class="ka-link" href="{{ href }}"{% if path == href or (href != '/' and path.startswith(href)) or (href == '/' and path.startswith('/items')) %} aria-current="page"{% endif %}>{{ t[key] }}</a>
     {% endfor %}
     <form method="post" action="/browser/show" class="ka-browserbtn"><button class="btn" data-variant="ghost" data-size="sm" style="width:100%">{{ t['browser.show'] }}</button></form>
-    <form method="post" action="/quit" class="ka-browserbtn" onsubmit="return confirm({{ t['quit.confirm']|tojson }})"><button class="btn" data-variant="ghost" data-size="sm" style="width:100%">{{ t['quit'] }}</button></form>
+    <form method="post" action="/quit" class="ka-browserbtn" data-confirm="{{ t['quit.confirm'] }}"><button class="btn" data-variant="ghost" data-size="sm" style="width:100%">{{ t['quit'] }}</button></form>
     <div class="ka-about">
       <span>kassist {{ version }}</span>
       <a href="https://github.com/Ollornog" target="_blank" rel="noopener">github.com/Ollornog</a>

@@ -295,11 +295,19 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
     )
 
 
+SOLD_DIR = "verkauft"   # sold items are archived here (with sale.yaml); not an item itself
+
+
+def is_item_name(name: str) -> bool:
+    """Folder names that are items: not hidden (.papierkorb) and not the sold archive."""
+    return bool(name) and not name.startswith(".") and name != SOLD_DIR
+
+
 def scan(source: Path, cat: Catalog | None = None) -> list[FolderState]:
     if not source.is_dir():
         raise ValueError(f"source_dir {source} does not exist; set it in ~/.config/kassist/config.yaml")
     states: list[FolderState] = []
-    for folder in sorted(p for p in source.iterdir() if p.is_dir() and not p.name.startswith(".")):
+    for folder in sorted(p for p in source.iterdir() if p.is_dir() and is_item_name(p.name)):
         if (folder / LISTING_FILE).is_file():
             try:
                 listing = load_listing(folder, cat)

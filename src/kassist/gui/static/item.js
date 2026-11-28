@@ -18,11 +18,24 @@
     form.requestSubmit();
   }));
 
-  // Buttons that leave the page: warn about unsaved edits, confirm risky ones.
+  // Buttons that leave the page: warn about unsaved edits. Risky ones carry data-confirm, which the
+  // C22 dialog asks in the page (no browser confirm on top).
+  // Unsaved edits: the same in-page dialog, then the click goes through.
+  const unsavedOk = (go) => {
+    if (!dirty) { go(); return; }
+    window.C22.confirm(form.dataset.unsavedText + ' – ' + form.dataset.confirmText, () => { dirty = false; go(); });
+  };
   document.querySelectorAll('[data-guard]').forEach((btn) => btn.addEventListener('click', (ev) => {
-    if (dirty && !confirm(form.dataset.unsavedText + ' – ' + form.dataset.confirmText)) { ev.preventDefault(); return; }
-    if (btn.hasAttribute('data-confirm') && !confirm(form.dataset.confirmText)) ev.preventDefault();
-    else dirty = false;
+    if (!dirty) return;
+    ev.preventDefault();
+    unsavedOk(() => btn.click());
+  }));
+  // Buttons that open a dialog of the page (delete: only the ad, or completely as sold).
+  document.querySelectorAll('[data-open]').forEach((btn) => btn.addEventListener('click', () => {
+    const dialog = document.getElementById(btn.dataset.open);
+    dialog.showModal();
+    const focus = btn.dataset.focus && document.getElementById(btn.dataset.focus);
+    if (focus) focus.focus();
   }));
   window.addEventListener('beforeunload', (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
 
@@ -388,8 +401,7 @@
       preview(false);
     };
     document.getElementById('cam-open').addEventListener('click', () => {
-      if (dirty && !confirm(form.dataset.unsavedText + ' – ' + form.dataset.confirmText)) return;
-      saved = 0; count.textContent = ''; cam.showModal(); start();
+      unsavedOk(() => { saved = 0; count.textContent = ''; cam.showModal(); start(); });
     });
     devices.addEventListener('change', () => start(devices.value));
     take.addEventListener('click', () => {

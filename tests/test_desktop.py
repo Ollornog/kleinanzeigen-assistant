@@ -115,3 +115,28 @@ def test_tray_helper_needs_nothing_from_kassist():
         {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     levels = {n.level for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     assert not any(m and m.startswith("kassist") for m in mods) and levels == {0}   # runs with the system Python
+
+
+def test_window_watch_closes_browser_once_when_the_app_window_goes(tmp_path):
+    import threading
+    profile = tmp_path / "gui-window"
+    proc = tmp_path / "proc"
+    (proc / "123").mkdir(parents=True)
+    (proc / "123" / "cmdline").write_bytes(b"chrome\0--app=x\0--user-data-dir=" + bytes(profile) + b"\0")
+    (proc / "77").mkdir()
+    (proc / "77" / "cmdline").write_bytes(b"chrome\0--user-data-dir=" + bytes(profile) + b"-other\0")
+    assert launcher.window_open(profile, proc)
+    (proc / "123" / "cmdline").write_bytes(b"bash\0")
+    assert not launcher.window_open(profile, proc)
+
+    states = iter([False, True, True, False, False, True, False])
+    stop, closed = threading.Event(), []
+
+    def is_open():
+        try:
+            return next(states)
+        except StopIteration:
+            stop.set()
+            return False
+    launcher.watch_window(None, stop, lambda: closed.append(1), interval=0, is_open=is_open)
+    assert len(closed) == 2                     # open→closed twice; never closed before it was seen open

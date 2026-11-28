@@ -107,6 +107,34 @@ def show(settings: Settings, url: str | None = None) -> None:
     _run(_set_window(settings.cdp_port, "normal", url))
 
 
+async def _close(port: int) -> None:
+    import nodriver
+    from nodriver import Config, cdp
+
+    cfg = Config(browser_executable_path="/usr/bin/true")   # only connecting, never launching
+    cfg.host, cfg.port = "127.0.0.1", port
+    browser = await nodriver.start(cfg)
+    tab = browser.main_tab or (browser.tabs[0] if browser.tabs else None)
+    if tab is not None:
+        with contextlib.suppress(Exception):    # the connection drops while Chrome shuts down
+            await tab.send(cdp.browser.close())
+    from .portal import disconnect
+    with contextlib.suppress(Exception):
+        await disconnect(browser)
+
+
+def close(settings: Settings, wait: float = 10) -> bool:
+    """Shut the Kleinanzeigen Chrome down cleanly (profile and login stay; it starts again when
+    needed). True if it was running. Callers hold the browser lock so no run is cut off."""
+    if not running(settings.cdp_port):
+        return False
+    _run(_close(settings.cdp_port))
+    deadline = time.monotonic() + wait
+    while running(settings.cdp_port) and time.monotonic() < deadline:
+        time.sleep(0.3)
+    return True
+
+
 def hide(settings: Settings) -> None:
     if running(settings.cdp_port):
         _run(_set_window(settings.cdp_port, "minimized"))

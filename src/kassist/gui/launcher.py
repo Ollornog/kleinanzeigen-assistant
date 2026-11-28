@@ -4,7 +4,8 @@
 `kassist gui --background`  start with the tray icon only (used at login)
 `kassist panel`             serve only, no window, no tray (headless, e.g. a Pi without desktop)
 
-Closing the window leaves kassist running in the tray; "Quit" in the tray (or the menu) ends it.
+Closing the window leaves kassist running in the tray and closes the Kleinanzeigen browser once no run
+uses it (setting browser.close_with_window); "Quit" in the tray (or the menu) ends both.
 Linux Mint / Raspberry Pi OS: the window is Chrome or Chromium with --app and its own profile.
 Elsewhere the default browser opens the page.
 """
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import json
 import locale
+import logging
 import os
 import shutil
 import socket
@@ -20,15 +22,18 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from pathlib import Path
 from typing import Callable
 
 import uvicorn
 
+from .. import browser, engine
 from ..config import Settings
 from . import desktop, i18n
 from .app import create_app
 from .scheduler import Scheduler
 
+log = logging.getLogger("kassist")
 BROWSERS = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "msedge")
 install_desktop_entry = desktop.install_desktop_entry
 
@@ -53,13 +58,51 @@ def already_running(url: str) -> bool:
         return False
 
 
+def window_profile(settings: Settings) -> Path:
+    return settings.data_dir / "gui-window"
+
+
+def window_open(profile: Path, proc: Path = Path("/proc")) -> bool:
+    """Is a Chrome with the app window's own profile running? (Linux: read /proc/*/cmdline.)"""
+    arg = f"--user-data-dir={profile}".encode()
+    for cmdline in proc.glob("[0-9]*/cmdline"):
+        try:
+            if arg in cmdline.read_bytes().split(b"\0"):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def close_browser(settings: Settings) -> None:
+    """Close the Kleinanzeigen Chrome once no run uses it (waits for a running sync or bot run)."""
+    try:
+        with engine.browser_lock(settings, wait=900):
+            if browser.close(settings):
+                log.info("app window closed: Kleinanzeigen browser closed")
+    except Exception as exc:  # noqa: BLE001 - closing is a courtesy, never a crash
+        log.warning("could not close the Kleinanzeigen browser: %s", exc)
+
+
+def watch_window(settings: Settings, stop: threading.Event, on_closed: Callable[[], None],
+                 interval: float = 3, is_open: Callable[[], bool] | None = None) -> None:
+    """When the app window goes away (it was seen open, now it is not), call on_closed once."""
+    is_open = is_open or (lambda: window_open(window_profile(settings)))
+    seen = False
+    while not stop.wait(interval):
+        now = is_open()
+        if seen and not now:
+            on_closed()
+        seen = now
+
+
 def window_opener(settings: Settings, url: str) -> Callable[[], None]:
     def open_window() -> None:
         exe = next((b for b in BROWSERS if shutil.which(b)), None)
         if not exe:
             webbrowser.open(url)
             return
-        profile = settings.data_dir / "gui-window"
+        profile = window_profile(settings)
         profile.mkdir(parents=True, exist_ok=True)
         subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run",
                           "--no-default-browser-check", "--window-size=1280,900"],
@@ -101,9 +144,16 @@ def run(settings: Settings, window: bool = True, background: bool = False, tray:
         if window and not background:
             open_window()
     threading.Thread(target=after_start, daemon=True).start()
+    stop_watch = threading.Event()
+    if settings["browser"].get("close_with_window", True) and Path("/proc").is_dir():
+        threading.Thread(target=watch_window, args=(settings, stop_watch, lambda: close_browser(settings)),
+                         daemon=True).start()
     try:
         server.run()                            # until "Quit" (tray or menu) or Ctrl+C
     finally:
+        stop_watch.set()
         scheduler.stop()
         for proc in tray_proc:
             proc.terminate()
+        if settings["browser"].get("close_with_window", True):
+            close_browser(settings)             # quitting kassist also closes its Kleinanzeigen browser

@@ -88,7 +88,7 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         return RedirectResponse(to, status_code=303)
 
     def folder_of(key: str) -> Path | None:
-        if not SAFE_NAME.match(key) or key.startswith("."):
+        if not SAFE_NAME.match(key) or not catalog.is_item_name(key):
             return None
         folder = settings.source_dir / key
         return folder if folder.is_dir() else None   # SAFE_NAME and the dot check keep it inside source_dir
@@ -108,7 +108,7 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
     @app.post("/items/new")
     async def new_item(request: Request):
         name = " ".join(str((await request.form()).get("name") or "").split())
-        if not name or not SAFE_NAME.match(name) or name.startswith(".") or not settings.source_dir.is_dir():
+        if not SAFE_NAME.match(name) or not catalog.is_item_name(name) or not settings.source_dir.is_dir():
             return back("/", "invalid folder name", "destructive")
         (settings.source_dir / name).mkdir(exist_ok=True)
         return back(f"/items/{quote(name)}")
@@ -245,6 +245,25 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             target = engine.trash_folder(settings, st, key)
             return back("/", f"@ok.trash|{key} → {target.parent.name}/{target.name}", "success")
         except ValueError as exc:
+            return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
+        finally:
+            st.close()
+
+    @app.post("/items/{key}/sold-archive")
+    def sold_archive(key: str, price: str = Form(""), note: str = Form("")):
+        """'Delete completely': ad off the platform, folder to verkauft/ with sale price and note."""
+        if folder_of(key) is None:
+            return back("/", "unknown item", "destructive")
+        raw = price.strip().replace("€", "").replace(",", ".").strip()
+        try:
+            amount = float(raw) if raw else None
+        except ValueError:
+            return back(f"/items/{quote(key)}", f"❌ {price}: not a price", "destructive")
+        st = store()
+        try:
+            target = engine.archive_sold(settings, st, key, amount, note)
+            return back("/", f"@ok.sold_archive|{key} → {target.parent.name}/{target.name}", "success")
+        except Exception as exc:  # noqa: BLE001
             return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
         finally:
             st.close()

@@ -206,7 +206,8 @@ def settings_values(form: Mapping[str, str], rows: Mapping[str, list[str]], curr
     raw["auto"] = {"enabled": form.get("a.enabled") == "on", "on_start": form.get("a.on_start") == "on",
                    "sync_minutes": sync_min, "inbox_minutes": inbox_min}
     raw["browser"] = {"start_minimized": form.get("b.start_minimized") == "on",
-                      "show_during_actions": form.get("b.show_during_actions") == "on"}
+                      "show_during_actions": form.get("b.show_during_actions") == "on",
+                      "close_with_window": form.get("b.close_with_window") == "on"}
     if form.get("r.mode") in ("off", "draft", "auto"):
         max_auto = _number(form.get("r.max_auto") or "3", "automatic replies", int)
         if not 1 <= max_auto <= 10:

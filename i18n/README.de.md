@@ -126,9 +126,14 @@ Artikel, rechnet Zubehör oder Fehlendes heraus und schlägt start / reduce_to /
 
 `kassist gui` startet kassist im Hintergrund mit Symbol in der Leiste und öffnet das App-Fenster
 (Chrome/Chromium im App-Modus mit eigenem Profil; ohne beide der Standardbrowser). Fenster schließen
-lässt kassist weiterlaufen, „Beenden“ im Tray oder in der Seitenleiste beendet es. `kassist gui
---background` startet nur mit dem Tray-Symbol; unter Einstellungen → Allgemein startet es auf Wunsch
-beim Anmelden im Hintergrund (XDG-Autostart).
+lässt kassist weiterlaufen und schließt den Kleinanzeigen-Browser, sobald kein Lauf ihn braucht
+(Einstellung „Mit dem App-Fenster schließen“; er startet bei Bedarf wieder); „Beenden“ im Tray oder in der
+Seitenleiste beendet beides. `kassist gui --background` startet nur mit dem Tray-Symbol; unter
+Einstellungen → Allgemein startet es auf Wunsch beim Anmelden im Hintergrund (XDG-Autostart).
+
+„Anzeige löschen“ fragt nach: nur von Kleinanzeigen (der Ordner bleibt) oder komplett als verkauft: Die
+Anzeige geht, der Ordner wandert nach `verkauft/` im Artikelordner und bekommt eine `sale.yaml` mit
+Verkaufspreis und Bemerkung. Rückfragen sind Dialoge in der Seite, keine Browser-Meldungen.
 
 - **Artikel:** Ordner unter dem eingestellten Artikelordner. Ohne `listing.yaml`: Vorlage, Textdatei
   übernehmen (stumpf oder mit KI) oder `*_inserat_*.md`-Entwurf importieren.

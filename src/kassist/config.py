@@ -42,7 +42,7 @@ DEFAULTS: dict[str, Any] = {
             "command": ["claude", "-p", "--model", "sonnet", "--tools", "", "--strict-mcp-config",
                         "--no-session-persistence", "--setting-sources", ""]},
     "panel": {"host": "127.0.0.1", "port": 8765},
-    "browser": {"start_minimized": True, "show_during_actions": True},
+    "browser": {"start_minimized": True, "show_during_actions": True, "close_with_window": True},
     "auto": {"enabled": True, "on_start": True, "sync_minutes": 1440, "inbox_minutes": 10},   # sync daily
     "replies": {"mode": "draft", "max_auto": 3},   # off | draft | auto
 }

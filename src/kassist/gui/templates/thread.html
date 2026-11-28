@@ -12,7 +12,7 @@
   <div class="field" role="group"><label for="reply">{{ t['inbox.draft'] }}</label>
     <textarea class="textarea" id="reply" name="text" rows="6">{{ draft.text if draft else '' }}</textarea></div>
   <input type="hidden" name="draft_id" value="{{ draft.id if draft else '' }}">
-  <div class="ka-bar"><button class="btn" onclick="return confirm('{{ t['confirm'] }}')">{{ t['inbox.send'] }}</button>
+  <div class="ka-bar"><button class="btn" data-confirm="{{ t['confirm'] }}">{{ t['inbox.send'] }}</button>
     <button class="btn" data-variant="outline" formaction="/inbox/{{ conv.id|urlencode }}/redraft">{{ t['inbox.redraft'] }}</button></div>
 </section></form>
 {% endblock %}

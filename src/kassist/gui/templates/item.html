@@ -26,7 +26,7 @@
   <section>{{ t['stg.' ~ vm.staged] }}{% if vm.changed %} {{ t['stg.fields'] }}: {% for f in vm.changed %}{{ t['fld.' ~ f] }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</section></div>{% endif %}
 {% endblock %}
 {% block head %}
-  <a class="btn" data-variant="ghost" data-size="sm" href="/" aria-label="{{ t['item.back'] }}">←</a>
+  <a class="btn ka-back" data-variant="outline" href="/">{{ icon('arrow-left') }}<span>{{ t['item.back'] }}</span></a>
   <div class="ka-title">
     <h1 class="text-xl font-semibold">{{ vm.key }}
       <span class="badge" data-variant="{{ vm.variant }}">{{ t['state.' ~ vm.status] }}</span>
@@ -45,12 +45,12 @@
     {% endif %}
     <button class="btn ka-a2" form="f-run" data-guard title="{{ t['x.online'] }}"{% if not oa.enabled %} disabled{% endif %}>{{ icon('upload') }}{{ t[oa.label] }}</button>
     {% if 'activate' in vm.actions %}
-    <button class="btn ka-a3" data-variant="outline" form="f-activate" data-guard data-confirm title="{{ t['x.resume'] }}">{{ icon('play') }}{{ t['tb.resume'] }}</button>
+    <button class="btn ka-a3" data-variant="outline" form="f-activate" data-guard data-confirm="{{ t['confirm'] }}" title="{{ t['x.resume'] }}">{{ icon('play') }}{{ t['tb.resume'] }}</button>
     {% else %}
-    <button class="btn ka-a3" data-variant="outline" form="f-reserve" data-guard data-confirm title="{{ t['x.pause'] }}"{% if 'reserve' not in vm.actions %} disabled{% endif %}>{{ icon('pause') }}{{ t['tb.pause'] }}</button>
+    <button class="btn ka-a3" data-variant="outline" form="f-reserve" data-guard data-confirm="{{ t['confirm'] }}" title="{{ t['x.pause'] }}"{% if 'reserve' not in vm.actions %} disabled{% endif %}>{{ icon('pause') }}{{ t['tb.pause'] }}</button>
     {% endif %}
-    <button class="btn ka-a3" data-variant="outline" form="f-sold" data-guard data-confirm title="{{ t['x.sold'] }}"{% if 'sold' not in vm.actions %} disabled{% endif %}>{{ icon('tag') }}{{ t['tb.sold'] }}</button>
-    <button class="btn ka-a3" data-variant="destructive" form="f-withdraw" data-guard data-confirm title="{{ t['x.delete'] }}"{% if 'withdraw' not in vm.actions %} disabled{% endif %}>{{ icon('trash') }}{{ t['tb.delete'] }}</button>
+    <button type="button" class="btn ka-a3" data-variant="outline" data-open="delete-dialog" data-focus="sale-price" title="{{ t['x.sold'] }}">{{ icon('tag') }}{{ t['tb.sold'] }}</button>
+    <button type="button" class="btn ka-a3" data-variant="destructive" data-open="delete-dialog" title="{{ t['x.delete'] }}">{{ icon('trash') }}{{ t['tb.delete'] }}</button>
   </div>
   {% endif %}
 {% endblock %}
@@ -82,7 +82,7 @@
   <div class="ka-bar">
     <form class="ka-inline" method="post" action="{{ base }}/template"><button class="btn" data-variant="outline">{{ t['item.template'] }}</button></form>
   </div>
-  <form method="post" action="{{ base }}/trash" onsubmit="return confirm('{{ t['trash.confirm'] }}')" class="ka-trash">
+  <form method="post" action="{{ base }}/trash" data-confirm="{{ t['trash.confirm'] }}" data-confirm-variant="destructive" class="ka-trash">
   <button class="btn" data-variant="destructive" data-size="sm"{% if vm.status in ('online', 'reserved') %} disabled{% endif %}>{{ t['trash.button'] }}</button>
   <span class="ka-muted">{{ t['trash.hint'] }}</span>
 </form>
@@ -91,7 +91,7 @@
 
 <form id="f-approve-changes" method="post" action="{{ base }}/approve-changes" hidden></form>
 <form id="f-run" method="post" action="{{ base }}/run" hidden></form>
-{% for a in ['reserve', 'activate', 'sold', 'withdraw'] %}<form id="f-{{ a }}" method="post" action="{{ base }}/action" hidden><input type="hidden" name="what" value="{{ a }}"></form>{% endfor %}
+{% for a in ['reserve', 'activate', 'withdraw'] %}<form id="f-{{ a }}" method="post" action="{{ base }}/action" hidden><input type="hidden" name="what" value="{{ a }}"></form>{% endfor %}
 <form id="f-upload" method="post" action="{{ base }}/photos" enctype="multipart/form-data" hidden></form>
 <form id="f-prices" method="post" action="{{ base }}/prices" hidden></form>
 
@@ -252,11 +252,33 @@
 </div>
 </form>
 
-<form method="post" action="{{ base }}/trash" onsubmit="return confirm('{{ t['trash.confirm'] }}')" class="ka-trash">
+<form method="post" action="{{ base }}/trash" data-confirm="{{ t['trash.confirm'] }}" data-confirm-variant="destructive" class="ka-trash">
   <button class="btn" data-variant="destructive" data-size="sm"{% if vm.status in ('online', 'reserved') %} disabled{% endif %}>{{ t['trash.button'] }}</button>
   <span class="ka-muted">{{ t['trash.hint'] }}</span>
 </form>
 
+<dialog id="delete-dialog" class="dialog" aria-labelledby="del-title" onclick="if (event.target === this) this.close()">
+  <div class="ka-ai-box">
+    <header><h2 id="del-title">{{ t['del.title'] }}</h2><p>{{ t['del.hint'] }}</p></header>
+    <section class="ka-stack">
+      <div class="card"><section class="ka-stack">
+        <h3 class="font-semibold">{{ t['del.platform'] }}</h3>
+        <p class="ka-muted">{{ t['del.platform.hint'] }}</p>
+        <div><button class="btn" data-variant="outline" form="f-withdraw" data-guard{% if 'withdraw' not in vm.actions %} disabled{% endif %}>{{ icon('trash') }}{{ t['del.platform.button'] }}</button></div>
+      </section></div>
+      <form class="card" method="post" action="{{ base }}/sold-archive"><section class="ka-stack">
+        <h3 class="font-semibold">{{ t['del.full'] }}</h3>
+        <p class="ka-muted">{{ t['del.full.hint'] }}</p>
+        <div class="field" role="group"><label for="sale-price">{{ t['del.price'] }}</label>
+          <input class="input" id="sale-price" name="price" inputmode="decimal" autocomplete="off" placeholder="{{ vm.state.price if vm.state.price is not none else '' }}"></div>
+        <div class="field" role="group"><label for="sale-note">{{ t['del.note'] }}</label>
+          <textarea class="textarea" id="sale-note" name="note" rows="3" placeholder="{{ t['del.note.ph'] }}"></textarea></div>
+        <div><button class="btn" data-variant="destructive" data-guard>{{ icon('tag') }}{{ t['del.full.button'] }}</button></div>
+      </section></form>
+    </section>
+    <footer><button type="button" class="btn" data-variant="outline" onclick="this.closest('dialog').close()">{{ t['del.cancel'] }}</button></footer>
+  </div>
+</dialog>
 <dialog id="photo" class="dialog ka-photo-dialog" aria-labelledby="photo-title" data-key="{{ vm.key }}">
   <div class="ka-crop-box">
     <header><h2 id="photo-title">{{ t['ph.view'] }}</h2><p>{{ t['crop.hint'] }}</p></header>

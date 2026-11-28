@@ -14,6 +14,8 @@ from dataclasses import replace
 from datetime import date, datetime
 from typing import Callable, Iterator
 
+import yaml
+
 from . import bot, browser, catalog, drafts, inbox, llm, market_ai, planner, prices
 from .config import Settings
 from .portal import LoggedOut, Portal, PortalError
@@ -103,14 +105,49 @@ def _sent(listing: catalog.Listing) -> dict:
 
 
 TRASH = ".papierkorb"
+SALE_FILE = "sale.yaml"   # written into a folder archived as sold
+
+
+def _item_folder(settings: Settings, key: str) -> Path:
+    folder = settings.source_dir / key
+    if not catalog.is_item_name(key) or "/" in key or folder.parent != settings.source_dir or not folder.is_dir():
+        raise ValueError(f"unknown item: {key}")
+    return folder
+
+
+def archive_sold(settings: Settings, store: Store, key: str, price: float | None = None, note: str = "",
+                 today: date | None = None) -> Path:
+    """Delete the ad (if it is online or paused), write sale.yaml (sale price, note) into the folder and
+    move the folder to <source>/verkauft/<name>. The state row goes; sale.yaml keeps the record."""
+    folder = _item_folder(settings, key)
+    item = store.item(key)
+    if item.ad_id is not None and item.status in ("online", "reserved"):
+        with browser_lock(settings):
+            bot.set_active_only(settings, {key})
+            result = run_bot(settings, "delete", ads=str(item.ad_id))
+        if not result.ok:
+            store.log("error", key, result.error)
+            raise RuntimeError(f"delete failed: {result.error}")
+    title = catalog.load_raw(folder).get("title") if (folder / catalog.LISTING_FILE).is_file() else None
+    sale = {"sold_on": (today or date.today()).isoformat(), "price": price, "note": note.strip() or None,
+            "title": title, "ad_id": item.ad_id, "last_ad_price": item.price}
+    (folder / SALE_FILE).write_text(yaml.safe_dump({k: v for k, v in sale.items() if v is not None},
+                                                   allow_unicode=True, sort_keys=False), encoding="utf-8")
+    target = settings.source_dir / catalog.SOLD_DIR / key
+    if target.exists():
+        target = target.with_name(f"{key}-{datetime.now():%Y%m%d-%H%M%S}")
+    target.parent.mkdir(exist_ok=True)
+    shutil.move(str(folder), str(target))
+    store.delete_item(key)
+    store.log("sold", key, f"{price if price is not None else '-'} EUR → {catalog.SOLD_DIR}/{target.name}"
+              + (f": {note.strip()}" if note.strip() else ""))
+    return target
 
 
 def trash_folder(settings: Settings, store: Store, key: str) -> Path:
     """Move an item folder into <source>/.papierkorb/<name>-<time> (hidden from the list, restorable by
     moving it back). Refused while the ad is online or paused: delete the ad first."""
-    folder = settings.source_dir / key
-    if key.startswith(".") or "/" in key or folder.parent != settings.source_dir or not folder.is_dir():
-        raise ValueError(f"unknown item: {key}")
+    folder = _item_folder(settings, key)
     item = store.item(key)
     if item.status in ("online", "reserved"):
         raise ValueError("the ad is still online – delete the ad first")

@@ -125,8 +125,14 @@ and suggests start / reduce_to / min_sale.
 
 `kassist gui` starts kassist in the background with a tray icon and opens a local app window
 (Chrome/Chromium in app mode with its own profile; without them the default browser). Closing the
-window keeps kassist running; "Quit" in the tray or the menu ends it. `kassist gui --background` starts
-with the tray icon only; the setting "start at login" writes an XDG autostart entry for that.
+window keeps kassist running and closes the Kleinanzeigen browser once no run uses it (setting "close it
+together with the app window"; it starts again when needed); "Quit" in the tray or the menu ends both.
+`kassist gui --background` starts with the tray icon only; the setting "start at login" writes an XDG
+autostart entry for that.
+
+"Delete ad" asks what to do: only off Kleinanzeigen (the folder stays), or completely as sold: the ad
+goes, the folder moves to `verkauft/` in the item folder and gets a `sale.yaml` with sale price and note.
+Confirmations are dialogs in the page, not browser pop-ups.
 
 Pages: items (state, price, market), item editor (every field of the listing structure, key data,
 photos with camera, AI help for text/titles/categories, actions, price check), settings (folder,

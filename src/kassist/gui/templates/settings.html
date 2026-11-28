@@ -32,6 +32,7 @@
     <div class="card"><header><h2 class="card-title">{{ t['set.browser'] }}</h2><p class="card-description">{{ t['set.browser.hint'] }}</p></header><section class="ka-checks">
       <label><input class="input" type="checkbox" role="switch" name="b.start_minimized"{% if vm.browser.start_minimized %} checked{% endif %}> {{ t['set.browser.min'] }}</label>
       <label><input class="input" type="checkbox" role="switch" name="b.show_during_actions"{% if vm.browser.show_during_actions %} checked{% endif %}> {{ t['set.browser.show'] }}</label>
+      <label><input class="input" type="checkbox" role="switch" name="b.close_with_window"{% if vm.browser.close_with_window %} checked{% endif %}> {{ t['set.browser.close'] }}</label>
     </section></div>
     <div class="card"><header><h2 class="card-title">{{ t['set.limits'] }}</h2></header><section class="ka-grid">
       <div class="field" role="group"><label>{{ t['set.max_publish'] }}</label><input class="input" type="number" name="l.max_publish" value="{{ vm.l.max_publish }}"><p>{{ t['set.max_publish.hint'] }}</p></div>

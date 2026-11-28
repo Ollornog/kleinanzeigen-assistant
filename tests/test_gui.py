@@ -306,7 +306,7 @@ def test_settings_auto_and_browser_switches(gui):
     c.post("/settings", data=dict(base, **{"a.enabled": "on", "a.sync_hours": "12", "a.inbox_minutes": "10",
                                            "b.show_during_actions": "on"}))
     assert settings.raw["auto"] == {"enabled": True, "on_start": False, "sync_minutes": 720, "inbox_minutes": 10}
-    assert settings.raw["browser"] == {"start_minimized": False, "show_during_actions": True}
+    assert settings.raw["browser"] == {"start_minimized": False, "show_during_actions": True, "close_with_window": False}
     r = c.post("/settings", data=dict(base, **{"a.sync_hours": "0.5", "a.inbox_minutes": "1"}))
     assert "at most every" in r.text and settings.raw["auto"]["sync_minutes"] == 720          # too often: refused
 
@@ -561,3 +561,25 @@ def test_median_button_from_the_last_price_check(gui):
     catalog.write_market(src / "Helm", {"date": "2026-11-22", "median": 85, "min": 50, "max": 120})
     page = c.get("/items/Helm", headers=DE).text
     assert 'data-copy-to="f-market_used" data-value="85"' in page
+
+
+def test_delete_dialog_offers_platform_only_or_sold_archive(gui):
+    c, settings, src, _ = gui
+    page = c.get("/items/Helm", headers=DE).text
+    assert 'id="delete-dialog"' in page and 'action="/items/Helm/sold-archive"' in page
+    assert 'form="f-withdraw"' in page and 'name="price"' in page and 'name="note"' in page
+    assert "Zurück zu allen Artikeln" in page and 'data-icon-lu="arrow-left"' in page
+    for url in ("/items/Helm", "/items/Neu"):                            # no browser dialog for the trash
+        assert "return confirm(" not in c.get(url, headers=DE).text, url
+    js = c.get("/static/item.js").text                                   # data-confirm: only the C22 dialog
+    assert "confirm(" not in js.replace("C22.confirm(", "") and "data-open" in js
+    r = c.post("/items/Helm/sold-archive", data={"price": "12,50 €", "note": "abgeholt"}, headers=DE)
+    assert "Als verkauft abgelegt" in r.text and not (src / "Helm").exists()
+    sale = yaml.safe_load((src / "verkauft" / "Helm" / "sale.yaml").read_text(encoding="utf-8"))
+    assert sale["price"] == 12.5 and sale["note"] == "abgeholt"
+    assert "verkauft" not in c.get("/fragments/items").text               # the archive is not an item
+    assert c.get("/items/verkauft", follow_redirects=False).status_code == 303
+    assert c.post("/items/new", data={"name": "verkauft"}, follow_redirects=False).status_code == 303
+    assert not any((src / "verkauft").glob("verkauft*")) and (src / "verkauft" / "Helm").is_dir()
+    r = c.post("/items/Neu/sold-archive", data={"price": "zwölf"}, headers=DE)
+    assert "not a price" in r.text and (src / "Neu").is_dir()

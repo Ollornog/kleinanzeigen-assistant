@@ -6,7 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- "Delete ad" opens a dialog: only off Kleinanzeigen (folder stays) or completely as sold – the ad is deleted,
+  the folder moves to `<items>/verkauft/<name>` with a `sale.yaml` (sale price, note, date, title, ad id). The
+  "Sold" button opens the same dialog. `verkauft/` is never listed as an item.
+- Closing the app window closes the Kleinanzeigen browser once no run holds it; quitting kassist does too.
+  Setting `browser.close_with_window` (on by default).
+
 ### Changed
+
+- No browser `confirm()` pop-ups any more: pause/resume, trash, quit, sending a reply and unsaved edits ask in
+  the C22 dialog of the page.
+- Item page: a labelled "Back to all items" button instead of a bare arrow.
 
 - CI: kit 0.73.0 checks unused dependencies in `scripts/check.sh`; `kleinanzeigen-bot` (run as a CLI, never imported)
   is allowed with a reason in `.github/abhaengigkeiten.json`.

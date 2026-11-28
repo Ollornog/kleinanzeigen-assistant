@@ -210,3 +210,35 @@ def test_changes_to_online_ads_are_staged_until_approved(env):
     assert "changes sent" in report[0] and ("update", "1001") in calls
     assert planner.staged(li, store.item("KVM")) is None
     assert run(settings, store, TODAY + timedelta(days=2)) == []
+
+
+def test_archive_sold_deletes_ad_writes_sale_and_moves_folder(env):
+    settings, store, src, account, calls = env
+    add_item(src, "Helm")
+    run(settings, store, TODAY)
+    ad_id = store.item("Helm").ad_id
+    target = engine.archive_sold(settings, store, "Helm", 42.5, "  abgeholt, bar  ", today=TODAY)
+    assert ("delete", str(ad_id)) in calls and ad_id not in account
+    assert target == src / "verkauft" / "Helm" and not (src / "Helm").exists()
+    sale = yaml.safe_load((target / "sale.yaml").read_text(encoding="utf-8"))
+    assert sale == {"sold_on": "2026-11-22", "price": 42.5, "note": "abgeholt, bar", "title": "Helm zu verkaufen",
+                    "ad_id": ad_id, "last_ad_price": 49}
+    assert store.item("Helm").status == "new"                    # state row gone, sale.yaml keeps the record
+    assert "Helm" not in engine.listings(settings)               # verkauft/ is not scanned as an item
+    add_item(src, "Helm")                                        # same name sold twice: no overwrite
+    second = engine.archive_sold(settings, store, "Helm")
+    assert second.parent == src / "verkauft" and second.name.startswith("Helm-")
+    assert "price" not in yaml.safe_load((second / "sale.yaml").read_text(encoding="utf-8"))
+    with pytest.raises(ValueError):
+        engine.archive_sold(settings, store, "verkauft")
+
+
+def test_archive_sold_keeps_folder_when_the_delete_fails(env, monkeypatch):
+    settings, store, src, account, calls = env
+    add_item(src, "Helm")
+    run(settings, store, TODAY)
+    monkeypatch.setattr(bot, "run", lambda *a, **k: bot.BotResult(False, "boom"))
+    with pytest.raises(RuntimeError, match="boom"):
+        engine.archive_sold(settings, store, "Helm", 40)
+    assert (src / "Helm").is_dir() and not (src / "Helm" / "sale.yaml").exists()
+    assert store.item("Helm").status == "online"
