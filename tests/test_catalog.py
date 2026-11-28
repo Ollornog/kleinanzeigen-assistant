@@ -347,3 +347,16 @@ def test_function_and_bought_used_lines_and_show_defaults(tmp_path):
     for bad, msg in (({"function": {"value": "kaputt"}}, "facts.function"), ({"bought_used": {"value": "vielleicht"}}, "bought_used")):
         with pytest.raises(ValueError, match=msg):
             listing_from_dict(folder, raw | {"facts": bad}, Catalog())
+
+
+def test_condition_also_fills_the_site_condition_field(tmp_path):
+    from kassist.catalog import CONDITION_TO_SITE, CONDITIONS, Catalog, listing_from_dict
+    assert set(CONDITION_TO_SITE) == set(CONDITIONS)
+    assert set(CONDITION_TO_SITE.values()) <= {"new", "like_new", "ok", "alright", "defect"}   # bot API values
+    folder = tmp_path / "Helm"
+    folder.mkdir()
+    raw = {"title": "Helm", "description": "x", "pricing": {"start": 50}, "facts": {"condition": {"value": "good"}}}
+    assert listing_from_dict(folder, raw, Catalog()).attributes == {"condition_s": "ok"}
+    own = raw | {"attributes": {"auto.condition_s": "like_new"}}                # the item's own value wins
+    assert listing_from_dict(folder, own, Catalog()).attributes == {"auto.condition_s": "like_new"}
+    assert listing_from_dict(folder, raw | {"facts": {}}, Catalog()).attributes == {}

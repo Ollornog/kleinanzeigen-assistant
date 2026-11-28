@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format follows
 - Archive: folder to `<items>/archiv/<name>`. `verkauft/` and `archiv/` are never listed as items.
 - Key data **function** (flawless / ok / defect → "Funktion: …") and **bought used** (second / first hand).
   Settings → Templates: which key data go into the ad text by default, like the standard texts.
+- The key data condition also fills Kleinanzeigen's condition field (`condition_s`: Neu / Sehr gut / Gut /
+  In Ordnung / Defekt) unless the item sets it in its category fields; categories without it are skipped.
 - Closing the app window closes the Kleinanzeigen browser once no run holds it; quitting kassist does too.
   Setting `browser.close_with_window` (on by default).
 

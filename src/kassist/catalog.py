@@ -27,6 +27,10 @@ MAX_TITLE = 65
 TOP_LEVEL = {"approved", "title", "description", "category", "seller", "texts", "pricing", "availability",
              "location", "shipping", "republish", "price_check", "attributes", "photos", "market", "facts"}
 CONDITIONS = ("new_sealed", "new", "like_new", "very_good", "good", "used", "defect")
+# Kleinanzeigen's own condition field (category attribute condition_s): Neu / Sehr gut / Gut / In Ordnung / Defekt.
+# Categories without it are skipped by kleinanzeigen-bot.
+CONDITION_TO_SITE = {"new_sealed": "new", "new": "new", "like_new": "like_new", "very_good": "like_new",
+                     "good": "ok", "used": "alright", "defect": "defect"}
 # key data of an item: (key, line in the ad text, shown by default). `show: false` keeps a value as
 # context for the AI (reply drafts) without putting it into the ad.
 FACTS = (("condition", None, True), ("function", None, True), ("bought_used", None, True),
@@ -350,8 +354,16 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
         max_republish=int(rep.get("max", 2)),
         price_query=check.get("query"), price_exclude=[str(w).lower() for w in check.get("exclude") or []],
         images=images_in(folder, (d.get("photos") or {}).get("order"), (d.get("photos") or {}).get("skip")),
-        attributes=dict(d.get("attributes") or {}), condition=condition, purchase_price=purchase_price, facts=facts,
+        attributes=_with_condition(dict(d.get("attributes") or {}), condition),
+        condition=condition, purchase_price=purchase_price, facts=facts,
     )
+
+
+def _with_condition(attributes: dict[str, Any], condition: str | None) -> dict[str, Any]:
+    """The key data condition also fills Kleinanzeigen's condition field, unless the item sets it itself."""
+    if condition and not any(str(k) == "condition_s" or str(k).endswith(".condition_s") for k in attributes):
+        attributes["condition_s"] = CONDITION_TO_SITE[condition]
+    return attributes
 
 
 SOLD_DIR = "verkauft"   # sold items go here (with sale.yaml); not an item itself
