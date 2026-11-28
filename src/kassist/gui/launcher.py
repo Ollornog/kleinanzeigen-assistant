@@ -15,6 +15,7 @@ import json
 import locale
 import logging
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -63,11 +64,12 @@ def window_profile(settings: Settings) -> Path:
 
 
 def window_open(profile: Path, proc: Path = Path("/proc")) -> bool:
-    """Is a Chrome with the app window's own profile running? (Linux: read /proc/*/cmdline.)"""
+    """Is a Chrome with the app window's own profile running? (Linux: read /proc/*/cmdline.) Chrome
+    rewrites its command line into one space-separated field, so split on NUL and on spaces."""
     arg = f"--user-data-dir={profile}".encode()
     for cmdline in proc.glob("[0-9]*/cmdline"):
         try:
-            if arg in cmdline.read_bytes().split(b"\0"):
+            if arg in re.split(rb"[\0 ]", cmdline.read_bytes()):
                 return True
         except OSError:
             continue
@@ -96,17 +98,38 @@ def watch_window(settings: Settings, stop: threading.Event, on_closed: Callable[
         seen = now
 
 
-def window_opener(settings: Settings, url: str) -> Callable[[], None]:
+WINDOW_CLASS = "kassist"   # WM_CLASS of the app window (Chrome --class), to find it again
+
+
+def focus_window(run: Callable = subprocess.run) -> bool:
+    """Bring the open app window to the front (X11 via wmctrl). False if that is not possible here."""
+    if not shutil.which("wmctrl"):
+        return False
+    try:
+        return run(["wmctrl", "-x", "-a", WINDOW_CLASS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                   timeout=5).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def window_opener(settings: Settings, url: str, is_open: Callable[[], bool] | None = None,
+                  focus: Callable[[], bool] = focus_window, popen: Callable = subprocess.Popen) -> Callable[[], None]:
+    """Show the app window: an open one comes to the front (tray click twice = still one window);
+    only if there is none, or it cannot be raised here, a new one opens."""
+    is_open = is_open or (lambda: window_open(window_profile(settings)))
+
     def open_window() -> None:
         exe = next((b for b in BROWSERS if shutil.which(b)), None)
         if not exe:
             webbrowser.open(url)
             return
+        if is_open() and focus():
+            return
         profile = window_profile(settings)
         profile.mkdir(parents=True, exist_ok=True)
-        subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run",
-                          "--no-default-browser-check", "--window-size=1280,900"],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        popen([exe, f"--app={url}", f"--user-data-dir={profile}", f"--class={WINDOW_CLASS}", "--no-first-run",
+               "--no-default-browser-check", "--window-size=1280,900"],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return open_window
 
 

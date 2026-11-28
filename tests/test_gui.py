@@ -627,8 +627,11 @@ def test_portal_button_replaces_itself_by_state(gui):
     assert viewmodels.portal_action(None, ItemState("X"), [], has_listing=False)["form"] == "f-sync"
     reserved = c.get("/items/Helm", headers=DE).text
     assert 'aria-label="Reservieren"' in reserved and 'aria-label="Fortsetzen"' not in reserved
+    sold_btn = lambda html: html.split('data-open="sold-dialog"', 1)[1].split(">", 1)[0]   # noqa: E731
+    assert "disabled" in sold_btn(reserved)                                     # not online: nothing to sell there
     store = Store(settings.db_path)
     store.save_item(ItemState("Helm", status="reserved", ad_id=3))
     store.close()
     page = c.get("/items/Helm", headers=DE).text                                # play replaces pause
     assert 'aria-label="Fortsetzen"' in page and 'aria-label="Reservieren"' not in page
+    assert "disabled" not in sold_btn(page) and 'class="btn ka-state"' in page

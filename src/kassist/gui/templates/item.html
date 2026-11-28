@@ -38,13 +38,13 @@
     {% if vm.has_listing %}{% set pa = vm.portal_action %}
     <div class="ka-actrow" role="group" aria-label="{{ t['grp.portal'] }}">
       <span class="ka-actlabel">{{ t['grp.portal'] }}</span>
-      <button class="btn" form="{{ pa.form }}" data-guard{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{{ icon(pa.icon) }}{{ t[pa.label] }}</button>
+      <button class="btn ka-state" form="{{ pa.form }}" data-guard{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{{ icon(pa.icon) }}{{ t[pa.label] }}</button>
       {% if vm.status == 'reserved' %}
       <button class="btn" data-variant="outline" form="f-activate" data-guard data-confirm="{{ t['cf.resume'] }}" data-size="icon" aria-label="{{ t['tb.resume'] }}" title="{{ t['tb.resume'] }} – {{ t['x.resume'] }}">{{ icon('play') }}</button>
       {% else %}
       <button class="btn" data-variant="outline" form="f-reserve" data-guard data-confirm="{{ t['cf.reserve'] }}" data-size="icon" aria-label="{{ t['tb.pause'] }}" title="{{ t['tb.pause'] }} – {{ t['x.pause'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('pause') }}</button>
       {% endif %}
-      <button type="button" class="btn" data-variant="outline" data-open="sold-dialog" data-focus="sale-price" data-size="icon" aria-label="{{ t['tb.sold'] }}" title="{{ t['tb.sold'] }} – {{ t['x.sold'] }}">{{ icon('tag') }}</button>
+      <button type="button" class="btn" data-variant="outline" data-open="sold-dialog" data-focus="sale-price" data-size="icon" aria-label="{{ t['tb.sold'] }}" title="{{ t['tb.sold'] }} – {{ t['x.sold'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('tag') }}</button>
       <button class="btn" data-variant="outline" form="f-withdraw" data-guard data-confirm="{{ t['cf.withdraw'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.delete'] }}" title="{{ t['tb.delete'] }} – {{ t['x.delete'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('x') }}</button>
     </div>
     {% endif %}

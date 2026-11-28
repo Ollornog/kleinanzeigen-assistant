@@ -126,7 +126,8 @@ and suggests start / reduce_to / min_sale.
 `kassist gui` starts kassist in the background with a tray icon and opens a local app window
 (Chrome/Chromium in app mode with its own profile; without them the default browser). Closing the
 window keeps kassist running and closes the Kleinanzeigen browser once no run uses it (setting "close it
-together with the app window"; it starts again when needed); "Quit" in the tray or the menu ends both.
+together with the app window"; it starts again when needed); "Quit" in the tray or the menu ends both. A
+second tray click brings the open window to the front (X11, `wmctrl`) instead of opening another one.
 `kassist gui --background` starts with the tray icon only; the setting "start at login" writes an XDG
 autostart entry for that.
 

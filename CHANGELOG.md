@@ -25,11 +25,19 @@ All notable changes to this project are documented here. The format follows
 - Item page: a labelled "Back to all items" button instead of a bare arrow.
 - Item actions are icon buttons (name and explanation as tooltip and `aria-label`), except the state button
   (publish ad / send changes / sync …), which keeps its text.
+- Item actions: 2×3 aligned icons (Kleinanzeigen / kassist), the state button to the right spanning both rows;
+  "Sold …" only while the ad is online (a private sale without an ad: archive).
 - Delete (trash) and archive delete an online ad first instead of refusing; the trash button moved from the
   page foot into the kassist row.
-
 - CI: kit 0.73.0 checks unused dependencies in `scripts/check.sh`; `kleinanzeigen-bot` (run as a CLI, never imported)
   is allowed with a reason in `.github/abhaengigkeiten.json`.
+
+### Fixed
+
+- Closing the app window was never noticed: Chrome rewrites its command line into one space-separated field,
+  the check looked for separate arguments. Now both forms count, the test uses Chrome's real form.
+- A tray click opened a second app window; an open window now comes to the front (`wmctrl`, window class
+  `kassist`), a new one opens only if there is none or it cannot be raised.
 
 ### Security
 

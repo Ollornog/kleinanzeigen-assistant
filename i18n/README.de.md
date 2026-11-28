@@ -128,7 +128,8 @@ Artikel, rechnet Zubehör oder Fehlendes heraus und schlägt start / reduce_to /
 (Chrome/Chromium im App-Modus mit eigenem Profil; ohne beide der Standardbrowser). Fenster schließen
 lässt kassist weiterlaufen und schließt den Kleinanzeigen-Browser, sobald kein Lauf ihn braucht
 (Einstellung „Mit dem App-Fenster schließen“; er startet bei Bedarf wieder); „Beenden“ im Tray oder in der
-Seitenleiste beendet beides. `kassist gui --background` startet nur mit dem Tray-Symbol; unter
+Seitenleiste beendet beides. Ein
+weiterer Klick aufs Tray-Symbol holt das offene Fenster nach vorn (X11, `wmctrl`), statt ein zweites zu öffnen. `kassist gui --background` startet nur mit dem Tray-Symbol; unter
 Einstellungen → Allgemein startet es auf Wunsch beim Anmelden im Hintergrund (XDG-Autostart).
 
 Die Artikelseite hat zwei Knopfreihen. **Kleinanzeigen**: ein Knopf, der sich nach dem Zustand richtet

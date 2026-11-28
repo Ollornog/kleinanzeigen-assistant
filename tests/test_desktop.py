@@ -122,7 +122,13 @@ def test_window_watch_closes_browser_once_when_the_app_window_goes(tmp_path):
     profile = tmp_path / "gui-window"
     proc = tmp_path / "proc"
     (proc / "123").mkdir(parents=True)
-    (proc / "123" / "cmdline").write_bytes(b"chrome\0--app=x\0--user-data-dir=" + bytes(profile) + b"\0")
+    # as Chrome really shows it: the arguments rewritten into one space-separated field
+    (proc / "123" / "cmdline").write_bytes(b"/opt/google/chrome/chrome --app=x --user-data-dir=" + bytes(profile)
+                                           + b" --no-first-run\0")
+    (proc / "124").mkdir()
+    (proc / "124" / "cmdline").write_bytes(b"chrome\0--user-data-dir=" + bytes(profile) + b"\0")   # NUL-separated
+    assert launcher.window_open(profile, proc)
+    (proc / "124" / "cmdline").write_bytes(b"bash\0")
     (proc / "77").mkdir()
     (proc / "77" / "cmdline").write_bytes(b"chrome\0--user-data-dir=" + bytes(profile) + b"-other\0")
     assert launcher.window_open(profile, proc)
@@ -140,3 +146,24 @@ def test_window_watch_closes_browser_once_when_the_app_window_goes(tmp_path):
             return False
     launcher.watch_window(None, stop, lambda: closed.append(1), interval=0, is_open=is_open)
     assert len(closed) == 2                     # open→closed twice; never closed before it was seen open
+
+
+def test_tray_click_raises_the_open_window_instead_of_a_second_one(tmp_path, monkeypatch):
+    from kassist.config import DEFAULTS, Settings, _merge
+    settings = Settings(_merge(DEFAULTS, {"data_dir": str(tmp_path)}))
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: "/usr/bin/" + name)
+    started, raised, state = [], [], {"open": False, "focus": True}
+    opener = launcher.window_opener(settings, "http://127.0.0.1:8765/", is_open=lambda: state["open"],
+                                    focus=lambda: raised.append(1) or state["focus"],
+                                    popen=lambda args, **kw: started.append(args))
+    opener()                                            # nothing open: start the window
+    assert len(started) == 1 and "--class=kassist" in started[0] and raised == []
+    state["open"] = True
+    opener()                                            # open: raise it, no second window
+    assert len(started) == 1 and raised == [1]
+    state["focus"] = False
+    opener()                                            # open but cannot be raised (no wmctrl): new window
+    assert len(started) == 2
+    calls = []
+    assert launcher.focus_window(run=lambda args, **kw: calls.append(args) or type("R", (), {"returncode": 0})())
+    assert calls == [["wmctrl", "-x", "-a", "kassist"]]
