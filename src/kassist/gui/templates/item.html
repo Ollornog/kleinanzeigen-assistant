@@ -40,21 +40,21 @@
       <span class="ka-actlabel">{{ t['grp.portal'] }}</span>
       <button class="btn" form="{{ pa.form }}" data-guard{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{{ icon(pa.icon) }}{{ t[pa.label] }}</button>
       {% if vm.status == 'reserved' %}
-      <button class="btn" data-variant="outline" form="f-activate" data-guard data-confirm="{{ t['cf.resume'] }}" title="{{ t['x.resume'] }}">{{ icon('play') }}{{ t['tb.resume'] }}</button>
+      <button class="btn" data-variant="outline" form="f-activate" data-guard data-confirm="{{ t['cf.resume'] }}" data-size="icon" aria-label="{{ t['tb.resume'] }}" title="{{ t['tb.resume'] }} – {{ t['x.resume'] }}">{{ icon('play') }}</button>
       {% else %}
-      <button class="btn" data-variant="outline" form="f-reserve" data-guard data-confirm="{{ t['cf.reserve'] }}" title="{{ t['x.pause'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('pause') }}{{ t['tb.pause'] }}</button>
+      <button class="btn" data-variant="outline" form="f-reserve" data-guard data-confirm="{{ t['cf.reserve'] }}" data-size="icon" aria-label="{{ t['tb.pause'] }}" title="{{ t['tb.pause'] }} – {{ t['x.pause'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('pause') }}</button>
       {% endif %}
-      <button type="button" class="btn" data-variant="outline" data-open="sold-dialog" data-focus="sale-price" title="{{ t['x.sold'] }}">{{ icon('tag') }}{{ t['tb.sold'] }}</button>
-      <button class="btn" data-variant="outline" form="f-withdraw" data-guard data-confirm="{{ t['cf.withdraw'] }}" data-confirm-variant="destructive" title="{{ t['x.delete'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('x') }}{{ t['tb.delete'] }}</button>
+      <button type="button" class="btn" data-variant="outline" data-open="sold-dialog" data-focus="sale-price" data-size="icon" aria-label="{{ t['tb.sold'] }}" title="{{ t['tb.sold'] }} – {{ t['x.sold'] }}">{{ icon('tag') }}</button>
+      <button class="btn" data-variant="outline" form="f-withdraw" data-guard data-confirm="{{ t['cf.withdraw'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.delete'] }}" title="{{ t['tb.delete'] }} – {{ t['x.delete'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('x') }}</button>
     </div>
     {% endif %}
     <div class="ka-actrow" role="group" aria-label="{{ t['grp.local'] }}">
       <span class="ka-actlabel">{{ t['grp.local'] }}</span>
       {% if vm.has_listing %}
-      <button class="btn" form="listing-form" title="{{ t['x.save'] }}">{{ icon('save') }}{{ t['tb.save'] }}</button>
+      <button class="btn" form="listing-form" data-size="icon" aria-label="{{ t['tb.save'] }}" title="{{ t['tb.save'] }} – {{ t['x.save'] }}">{{ icon('save') }}</button>
       {% endif %}
-      <button class="btn" data-variant="outline" form="f-archive" data-guard data-confirm="{{ t['cf.archive'] }}" title="{{ t['x.archive'] }}">{{ icon('archive') }}{{ t['tb.archive'] }}</button>
-      <button class="btn" data-variant="destructive" form="f-trash" data-guard data-confirm="{{ t['cf.trash'] }}" data-confirm-variant="destructive" title="{{ t['x.trash'] }}">{{ icon('trash') }}{{ t['tb.trash'] }}</button>
+      <button class="btn" data-variant="outline" form="f-archive" data-guard data-confirm="{{ t['cf.archive'] }}" data-size="icon" aria-label="{{ t['tb.archive'] }}" title="{{ t['tb.archive'] }} – {{ t['x.archive'] }}">{{ icon('archive') }}</button>
+      <button class="btn" data-variant="destructive" form="f-trash" data-guard data-confirm="{{ t['cf.trash'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.trash'] }}" title="{{ t['tb.trash'] }} – {{ t['x.trash'] }}">{{ icon('trash') }}</button>
     </div>
   </div>
 {% endblock %}

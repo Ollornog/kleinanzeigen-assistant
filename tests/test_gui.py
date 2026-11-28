@@ -225,6 +225,9 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     assert 'class="ka-actions-grid"' in page and "Speichern" in page and "data-approve" not in page   # no approve toggle
     assert "Anzeige aufgeben</button>" in page and 'data-confirm="Anzeige jetzt bei Kleinanzeigen einstellen?' in page
     assert 'aria-label="Kleinanzeigen"' in page and 'aria-label="kassist"' in page      # two action rows
+    head = page.split('class="ka-actions-grid"', 1)[1].split("{% endblock", 1)[0].split("</header>", 1)[0]
+    assert head.count('data-size="icon"') == 6 and 'aria-label="Speichern"' in head   # all but the state button
+    assert "Anzeige aufgeben</button>" in head and "Speichern</button>" not in head
     assert "Pflicht vor dem Aufgeben" in page and "Preisverlauf" in page and "Ende der Senkung" in page
     assert '<script type="application/json" id="cat-data">' in page and "PC-Zub" in page
     assert 'class="ka-about"' in page and "github.com/Ollornog" in page and "/static/icon.svg" in page
@@ -623,9 +626,9 @@ def test_portal_button_replaces_itself_by_state(gui):
     assert pa("sold")["label"] == "on.relist"
     assert viewmodels.portal_action(None, ItemState("X"), [], has_listing=False)["form"] == "f-sync"
     reserved = c.get("/items/Helm", headers=DE).text
-    assert "Reservieren</button>" in reserved and "Fortsetzen</button>" not in reserved
+    assert 'aria-label="Reservieren"' in reserved and 'aria-label="Fortsetzen"' not in reserved
     store = Store(settings.db_path)
     store.save_item(ItemState("Helm", status="reserved", ad_id=3))
     store.close()
     page = c.get("/items/Helm", headers=DE).text                                # play replaces pause
-    assert "Fortsetzen</button>" in page and "Reservieren</button>" not in page
+    assert 'aria-label="Fortsetzen"' in page and 'aria-label="Reservieren"' not in page

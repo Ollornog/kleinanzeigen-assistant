@@ -23,6 +23,8 @@ All notable changes to this project are documented here. The format follows
 - No browser `confirm()` pop-ups any more: pause/resume, trash, quit, sending a reply and unsaved edits ask in
   the C22 dialog of the page.
 - Item page: a labelled "Back to all items" button instead of a bare arrow.
+- Item actions are icon buttons (name and explanation as tooltip and `aria-label`), except the state button
+  (publish ad / send changes / sync …), which keeps its text.
 - Delete (trash) and archive delete an online ad first instead of refusing; the trash button moved from the
   page foot into the kassist row.
 
