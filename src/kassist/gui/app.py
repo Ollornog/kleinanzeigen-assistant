@@ -77,6 +77,23 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
     def store() -> Store:
         return Store(settings.db_path)
 
+    def job_done(job) -> None:
+        flash["msg"] = (job.flash_kind, job.message)   # shown on the next page; the open page reloads itself
+
+    sched.on_done = job_done
+
+    def enqueue(key: str, kind: str, work, done_to: str | None = None) -> RedirectResponse:
+        """Hand an item action to the scheduler and answer at once: the button spins, the sidebar says
+        what runs, the page reloads with the result. Without the background loop it runs right here
+        (blocking: async routes call this via run_in_threadpool)."""
+        item_page = f"/items/{quote(key)}"
+        job = sched.submit(key, kind, kind, work)
+        if not job.done:
+            return back(item_page)
+        flash.pop("msg", None)
+        ok = job.flash_kind != "destructive"
+        return back((done_to or item_page) if ok else item_page, job.message, job.flash_kind)
+
     def blocking(fn, *args, **kwargs):
         """Engine work (browser, bot, AI; some of it starts its own event loop) for async routes, which
         call it via run_in_threadpool: the store is opened and closed in that worker thread."""
@@ -130,10 +147,10 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
     @app.get("/items/{key}", response_class=HTMLResponse)
     def item_page(request: Request, key: str):
         if folder_of(key) is None:
-            return back("/", "unknown item", "destructive")
+            return back("/", "" if "msg" in flash else "unknown item", "destructive")
         st = store()
         try:
-            return page(request, "item.html", vm=viewmodels.item(settings, st, key))
+            return page(request, "item.html", vm=viewmodels.item(settings, st, key), busy=sched.busy(key))
         finally:
             st.close()
 
@@ -269,14 +286,10 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         do = {"trash": engine.trash_folder, "archive": engine.archive_folder}[how]
         if folder_of(key) is None:
             return back("/", "unknown item", "destructive")
-        st = store()
-        try:
+        def work(st):
             target = do(settings, st, key)
-            return back("/", f"@ok.{how}|{key} → {target.parent.name}/{target.name}", "success")
-        except Exception as exc:  # noqa: BLE001
-            return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
-        finally:
-            st.close()
+            return "success", f"@ok.{how}|{key} → {target.parent.name}/{target.name}"
+        return enqueue(key, how, work, done_to="/")
 
     @app.post("/items/{key}/sold-archive")
     def sold_archive(key: str, price: str = Form(""), note: str = Form("")):
@@ -288,14 +301,10 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             amount = float(raw) if raw else None
         except ValueError:
             return back(f"/items/{quote(key)}", f"❌ {price}: not a price", "destructive")
-        st = store()
-        try:
+        def work(st):
             target = engine.archive_sold(settings, st, key, amount, note)
-            return back("/", f"@ok.sold_archive|{key} → {target.parent.name}/{target.name}", "success")
-        except Exception as exc:  # noqa: BLE001
-            return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
-        finally:
-            st.close()
+            return "success", f"@ok.sold_archive|{key} → {target.parent.name}/{target.name}"
+        return enqueue(key, "sold", work, done_to="/")
 
     @app.post("/items/{key}/photos/capture")
     async def capture_photo(key: str, file: UploadFile = File(...)):
@@ -321,8 +330,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         folder = folder_of(key)
         if folder is None:
             return back("/", "unknown item", "destructive")
-        st = store()
-        try:
+
+        def work(st):
             engine.relist(st, key)
             raw = catalog.load_raw(folder)
             if not raw.get("approved"):
@@ -330,11 +339,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             listing = engine.listings(settings).get(key)
             if listing is not None and planner.staged(listing, st.item(key)) == "pending":
                 engine.approve_changes(settings, st, key)      # "send changes" = approve and send in one step
-            return back(f"/items/{quote(key)}", "@ok.done|" + engine.run_item(settings, st, key), "success")
-        except Exception as exc:  # noqa: BLE001
-            return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
-        finally:
-            st.close()
+            return "success", "@ok.done|" + engine.run_item(settings, st, key)
+        return enqueue(key, "run", work)
 
     @app.get("/thumb/{key}/{name}")
     def thumbnail(key: str, name: str, s: int = 160):
@@ -373,24 +379,20 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             return back("/", "unknown item", "destructive")
         form = await request.form()
         query, ai = str(form.get("query") or "").strip() or None, form.get("ai") == "on"
-        try:
-            s = await run_in_threadpool(blocking, engine.price_check, key=key, query=query, ai=ai)
-            msg = f"{s['query']}: median {s.get('median', '–')} €" + (
+
+        def work(st):
+            s = engine.price_check(settings, st, key=key, query=query, ai=ai)
+            return "success", f"{s['query']}: median {s.get('median', '–')} €" + (
                 f" · AI {s['ai'].get('median', '–')} €" if s.get("ai") else "")
-            return back(f"/items/{quote(key)}", msg, "success")
-        except Exception as exc:  # noqa: BLE001
-            return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
+        return await run_in_threadpool(enqueue, key, "prices", work)
 
     @app.post("/items/{key}/action")
     async def item_action(request: Request, key: str):
         what = str((await request.form()).get("what") or "")
         if folder_of(key) is None or what not in engine.MANUAL:
             return back("/", "unknown action", "destructive")
-        try:
-            done = await run_in_threadpool(blocking, engine.manual, key, what)
-            return back(f"/items/{quote(key)}", "@ok.done|" + done, "success")
-        except Exception as exc:  # noqa: BLE001
-            return back(f"/items/{quote(key)}", f"❌ {exc}", "destructive")
+        return await run_in_threadpool(
+            enqueue, key, what, lambda st: ("success", "@ok.done|" + engine.manual(settings, st, key, what)))
 
     @app.post("/tick")
     def tick():

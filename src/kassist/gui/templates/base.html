@@ -16,19 +16,21 @@
 <div class="ka-shell">
   <nav class="ka-nav">
     <a class="ka-brand" href="/" style="color:inherit;text-decoration:none"><img src="/static/icon.svg" alt="">{{ t['app'] }}</a>
-    <div class="ka-bigbtns" id="sync" data-running="{{ sync.running or '' }}" data-boot="{{ boot }}"
+    <div class="ka-bigbtns" id="sync" data-running="{{ sync.running or '' }}" data-boot="{{ boot }}" data-done-seq="{{ sync.done_seq }}" data-busy="{{ 'yes' if (sync.job or sync.queue) else '' }}"
+         data-t-queued="{{ t['job.queued'] }}" data-jobs="{{ {'run': t['job.run'], 'prices': t['job.prices'], 'reserve': t['job.reserve'], 'activate': t['job.activate'], 'withdraw': t['job.withdraw'], 'sold': t['job.sold'], 'archive': t['job.archive'], 'trash': t['job.trash']}|tojson|forceescape }}"
          data-t-running="{{ t['sync.running'] }}" data-t-last="{{ t['sync.last'] }}" data-t-next="{{ t['sync.next'] }}" data-t-off="{{ t['sync.off'] }}">
       <button type="button" class="btn ka-bigbtn" data-variant="outline" title="{{ t['items.new'] }}" aria-label="{{ t['items.new'] }}"
               onclick="document.getElementById('new-item').showModal()">
         <svg data-icon-lu="plus" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
         <span>{{ t['nav.new'] }}</span></button>
       <form method="post" action="/sync">
-        <button class="btn ka-bigbtn" title="{{ t['sync.button'] }}" aria-label="{{ t['sync.button'] }}"{% if sync.running %} disabled data-spin{% endif %}>
+        <button class="btn ka-bigbtn" title="{{ t['sync.button'] }}" aria-label="{{ t['sync.button'] }}"{% if sync.running or sync.queue %} disabled data-spin{% endif %}>
           <svg data-icon-lu="refresh-cw" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
           <span>{{ t['nav.sync'] }}</span></button>
       </form>
     </div>
-    <span class="ka-muted ka-syncline" id="sync-status">{% if sync.running %}{{ t['sync.running'] }}{% else %}{% set parts = [] %}{% if sync.last_sync %}{% set _ = parts.append(t['sync.last'] ~ ' ' ~ sync.last_sync) %}{% endif %}{% if sync.next_sync %}{% set _ = parts.append(t['sync.next'] ~ ' ' ~ sync.next_sync) %}{% endif %}{% if not sync.auto %}{% set _ = parts.append(t['sync.off']) %}{% endif %}{{ parts|join(' · ') }}{% endif %}</span>
+    {% set cur = sync.job or (sync.queue[0] if sync.queue else None) %}{% set waiting = (sync.queue|length) - (0 if sync.job else 1) %}
+    <span class="ka-muted ka-syncline" id="sync-status">{% if cur %}{{ t['job.' ~ cur.kind] }}: {{ cur.key }}{% if waiting > 0 %} · {{ waiting }} {{ t['job.queued'] }}{% endif %}{% elif sync.running %}{{ t['sync.running'] }}{% else %}{% set parts = [] %}{% if sync.last_sync %}{% set _ = parts.append(t['sync.last'] ~ ' ' ~ sync.last_sync) %}{% endif %}{% if sync.next_sync %}{% set _ = parts.append(t['sync.next'] ~ ' ' ~ sync.next_sync) %}{% endif %}{% if not sync.auto %}{% set _ = parts.append(t['sync.off']) %}{% endif %}{{ parts|join(' · ') }}{% endif %}</span>
     {% if sync.error %}<span class="ka-clamp ka-syncerr" title="{{ sync.error }}">{{ sync.error }}</span>{% endif %}
     {% for href, key in [('/', 'nav.items'), ('/inbox', 'nav.inbox'), ('/settings', 'nav.settings'), ('/log', 'nav.log')] %}
     <a class="ka-link" href="{{ href }}"{% if path == href or (href != '/' and path.startswith(href)) or (href == '/' and path.startswith('/items')) %} aria-current="page"{% endif %}>{{ t[key] }}</a>
@@ -71,12 +73,20 @@
   const label = document.getElementById('sync-status');
   const btn = box.querySelector('form[action="/sync"] button');
   let wasRunning = !!box.dataset.running;
+  const jobs = JSON.parse(box.dataset.jobs || '{}');
+  const clean = () => !(window.kaDirty && window.kaDirty());
   const tick = () => fetch('/status').then((r) => r.json()).then((s) => {
     // kassist was restarted (e.g. after an update): show the new version, unless edits are unsaved
-    if (s.boot && s.boot !== box.dataset.boot && !(window.kaDirty && window.kaDirty())) { location.reload(); return; }
-    btn.disabled = !!s.running;
-    btn.toggleAttribute('data-spin', !!s.running);
-    label.textContent = s.running ? box.dataset.tRunning
+    if (s.boot && s.boot !== box.dataset.boot && clean()) { location.reload(); return; }
+    // a background job finished: its message and the new state come with the reload
+    if (String(s.done_seq) !== box.dataset.doneSeq && clean()) { location.reload(); return; }
+    const queue = s.queue || [];
+    const cur = s.job || queue[0];
+    const waiting = queue.length - (s.job ? 0 : 1);
+    btn.disabled = !!(s.running || cur);
+    btn.toggleAttribute('data-spin', !!(s.running || cur));
+    label.textContent = cur ? `${jobs[cur.kind] || cur.kind}: ${cur.key}` + (waiting > 0 ? ` · ${waiting} ${box.dataset.tQueued}` : '')
+      : s.running ? box.dataset.tRunning
       : [s.last_sync ? `${box.dataset.tLast} ${s.last_sync}` : '', s.next_sync ? `${box.dataset.tNext} ${s.next_sync}` : '',
          s.auto ? '' : box.dataset.tOff].filter(Boolean).join(' · ');
     if (wasRunning && !s.running) {
@@ -84,8 +94,11 @@
       if (rows) fetch(rows.dataset.src).then((r) => r.text()).then((h) => { rows.innerHTML = h; rows.dispatchEvent(new Event('ka-rows')); });
     }
     wasRunning = !!s.running;
-  }).catch(() => {});
-  setInterval(tick, 10000);
+    return !!cur;
+  }).catch(() => false);
+  // every 2 s while jobs run or wait, else every 10 s
+  const loop = () => tick().then((busy) => setTimeout(loop, busy ? 2000 : 10000));
+  setTimeout(loop, box.dataset.running || box.dataset.busy ? 2000 : 10000);
 })();
 </script>
 </body>

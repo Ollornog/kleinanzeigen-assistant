@@ -140,7 +140,10 @@ einstellen oder Abgleichen, wenn nichts fällig ist), Reservieren ⇄ Fortsetzen
 reserviert = pausiert), Verkauft … (Verkaufspreis und Bemerkung: Die Anzeige geht, der Ordner wandert nach
 `verkauft/` mit einer `sale.yaml`), Anzeige löschen (der Artikel bleibt). **kassist**: Speichern, Archivieren (Ordner nach `archiv/`), Löschen (Ordner nach `.papierkorb/`); beide
 löschen eine Online-Anzeige vorher. `verkauft/` und `archiv/` erscheinen nie als Artikel; zum
-Wiederherstellen den Ordner zurückschieben. Rückfragen sind Dialoge in der Seite, keine Browser-Meldungen.
+Wiederherstellen den Ordner zurückschieben. Rückfragen sind Dialoge in der Seite, keine Browser-Meldungen. Aktionen im Kleinanzeigen-Browser (Aufgeben,
+Übertragen, Preise prüfen, Reservieren, Löschen, Verkauft, Archivieren) laufen nacheinander als Aufgaben im
+Hintergrund: Die Seite antwortet sofort, der gedrückte Knopf dreht sich, die Seitenleiste zeigt, was läuft, und
+die Seite lädt mit dem Ergebnis neu.
 
 - **Artikel:** Ordner unter dem eingestellten Artikelordner. Ohne `listing.yaml`: Vorlage, Textdatei
   übernehmen (stumpf oder mit KI) oder `*_inserat_*.md`-Entwurf importieren.

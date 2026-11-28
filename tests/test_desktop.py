@@ -155,7 +155,7 @@ def test_tray_click_raises_the_open_window_instead_of_a_second_one(tmp_path, mon
     started, raised, state = [], [], {"open": False, "focus": True}
     opener = launcher.window_opener(settings, "http://127.0.0.1:8765/", is_open=lambda: state["open"],
                                     focus=lambda: raised.append(1) or state["focus"],
-                                    popen=lambda args, **kw: started.append(args))
+                                    popen=lambda args, **kw: started.append(args), raise_new=lambda: None)
     opener()                                            # nothing open: start the window
     assert len(started) == 1 and "--class=kassist" in started[0] and raised == []
     state["open"] = True
@@ -181,3 +181,11 @@ def test_focus_window_matches_the_exact_kassist_class_not_the_browser_profile(mo
     listing = listing.splitlines()[0] + "\n"                                 # only the browser is open
     calls.clear()
     assert not launcher.focus_window(run) and calls == [["wmctrl", "-lx"]]
+
+
+def test_new_window_is_raised_once_it_exists():
+    tries = iter([False, False, True])
+    slept = []
+    assert launcher.raise_when_shown(focus=lambda: next(tries), sleep=slept.append)
+    assert len(slept) == 2                                     # raised as soon as the window was there
+    assert not launcher.raise_when_shown(focus=lambda: False, wait=1, step=0.5, sleep=lambda s: None)

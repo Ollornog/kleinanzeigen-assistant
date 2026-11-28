@@ -119,8 +119,20 @@ def focus_window(run: Callable = subprocess.run) -> bool:
         return False
 
 
+def raise_when_shown(focus: Callable[[], bool] = focus_window, wait: float = 8, step: float = 0.3,
+                     sleep: Callable[[float], None] = time.sleep) -> bool:
+    """A window started by the background server is not the person's click to the window manager: Cinnamon
+    maps it without focus behind the others (it looks minimized). Wait until it exists, then raise it."""
+    for _ in range(int(wait / step)):
+        if focus():
+            return True
+        sleep(step)
+    return False
+
+
 def window_opener(settings: Settings, url: str, is_open: Callable[[], bool] | None = None,
-                  focus: Callable[[], bool] = focus_window, popen: Callable = subprocess.Popen) -> Callable[[], None]:
+                  focus: Callable[[], bool] = focus_window, popen: Callable = subprocess.Popen,
+                  raise_new: Callable[[], object] | None = None) -> Callable[[], None]:
     """Show the app window: an open one comes to the front (tray click twice = still one window);
     only if there is none, or it cannot be raised here, a new one opens."""
     is_open = is_open or (lambda: window_open(window_profile(settings)))
@@ -137,6 +149,7 @@ def window_opener(settings: Settings, url: str, is_open: Callable[[], bool] | No
         popen([exe, f"--app={url}", f"--user-data-dir={profile}", f"--class={WINDOW_CLASS}", "--no-first-run",
                "--no-default-browser-check", "--window-size=1280,900"],
               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        threading.Thread(target=raise_new or (lambda: raise_when_shown(focus)), daemon=True).start()
     return open_window
 
 

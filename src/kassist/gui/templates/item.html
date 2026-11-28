@@ -20,6 +20,7 @@
 </div>
 {%- endmacro %}
 {% set base = '/items/' ~ (vm.key|urlencode) %}
+{% macro working(kind) %}{% if kind in busy %} data-spin disabled aria-busy="true"{% endif %}{% endmacro %}
 {% block banners %}
 {% if vm.error %}<div class="alert" data-variant="destructive" role="alert"><section>{{ vm.error }}</section></div>{% endif %}
 {% if vm.staged %}<div class="alert" data-variant="{{ 'warning' if vm.staged == 'pending' else 'info' }}" role="status">
@@ -38,14 +39,14 @@
     {% if vm.has_listing %}{% set pa = vm.portal_action %}
     <div class="ka-actrow" role="group" aria-label="{{ t['grp.portal'] }}">
       <span class="ka-actlabel">{{ t['grp.portal'] }}</span>
-      <button class="btn ka-bigbtn ka-state" data-busy="{{ t['busy.run'] }}"{% if pa.form == 'f-run' %} form="listing-form" name="then" value="run"{% else %} form="{{ pa.form }}" data-guard{% endif %}{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{{ icon(pa.icon) }}<span>{% for w in t[pa.label].split(' ') %}{{ w }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></button>
+      <button class="btn ka-bigbtn ka-state" data-busy="{{ t['busy.run'] }}"{{ working('run') }}{% if pa.form == 'f-run' %} form="listing-form" name="then" value="run"{% else %} form="{{ pa.form }}" data-guard{% endif %}{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{% if 'run' in busy %}{{ icon('loader-circle') }}<span>{{ t['busy.run'] }}</span>{% else %}{{ icon(pa.icon) }}<span>{% for w in t[pa.label].split(' ') %}{{ w }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>{% endif %}</button>
       {% if vm.status == 'reserved' %}
-      <button class="btn" data-variant="outline" form="f-activate" data-guard data-busy data-confirm="{{ t['cf.resume'] }}" data-size="icon" aria-label="{{ t['tb.resume'] }}" title="{{ t['tb.resume'] }} – {{ t['x.resume'] }}">{{ icon('play') }}</button>
+      <button class="btn" data-variant="outline" form="f-activate" data-guard data-busy{{ working('activate') }} data-confirm="{{ t['cf.resume'] }}" data-size="icon" aria-label="{{ t['tb.resume'] }}" title="{{ t['tb.resume'] }} – {{ t['x.resume'] }}">{{ icon('play') }}</button>
       {% else %}
-      <button class="btn" data-variant="outline" form="f-reserve" data-guard data-busy data-confirm="{{ t['cf.reserve'] }}" data-size="icon" aria-label="{{ t['tb.pause'] }}" title="{{ t['tb.pause'] }} – {{ t['x.pause'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('pause') }}</button>
+      <button class="btn" data-variant="outline" form="f-reserve" data-guard data-busy{{ working('reserve') }} data-confirm="{{ t['cf.reserve'] }}" data-size="icon" aria-label="{{ t['tb.pause'] }}" title="{{ t['tb.pause'] }} – {{ t['x.pause'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('pause') }}</button>
       {% endif %}
-      <button type="button" class="btn" data-variant="outline" data-open="sold-dialog" data-focus="sale-price" data-size="icon" aria-label="{{ t['tb.sold'] }}" title="{{ t['tb.sold'] }} – {{ t['x.sold'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('tag') }}</button>
-      <button class="btn" data-variant="outline" form="f-withdraw" data-guard data-busy data-confirm="{{ t['cf.withdraw'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.delete'] }}" title="{{ t['tb.delete'] }} – {{ t['x.delete'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('x') }}</button>
+      <button type="button" class="btn" data-variant="outline" data-open="sold-dialog"{{ working('sold') }} data-focus="sale-price" data-size="icon" aria-label="{{ t['tb.sold'] }}" title="{{ t['tb.sold'] }} – {{ t['x.sold'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('tag') }}</button>
+      <button class="btn" data-variant="outline" form="f-withdraw" data-guard data-busy{{ working('withdraw') }} data-confirm="{{ t['cf.withdraw'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.delete'] }}" title="{{ t['tb.delete'] }} – {{ t['x.delete'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('x') }}</button>
     </div>
     {% endif %}
     <div class="ka-actrow" role="group" aria-label="{{ t['grp.local'] }}">
@@ -53,8 +54,8 @@
       {% if vm.has_listing %}
       <button class="btn" form="listing-form" data-size="icon" aria-label="{{ t['tb.save'] }}" title="{{ t['tb.save'] }} – {{ t['x.save'] }}">{{ icon('save') }}</button>
       {% endif %}
-      <button class="btn" data-variant="outline" form="f-archive" data-guard data-busy data-confirm="{{ t['cf.archive'] }}" data-size="icon" aria-label="{{ t['tb.archive'] }}" title="{{ t['tb.archive'] }} – {{ t['x.archive'] }}">{{ icon('archive') }}</button>
-      <button class="btn" data-variant="destructive" form="f-trash" data-guard data-busy data-confirm="{{ t['cf.trash'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.trash'] }}" title="{{ t['tb.trash'] }} – {{ t['x.trash'] }}">{{ icon('trash') }}</button>
+      <button class="btn" data-variant="outline" form="f-archive" data-guard data-busy{{ working('archive') }} data-confirm="{{ t['cf.archive'] }}" data-size="icon" aria-label="{{ t['tb.archive'] }}" title="{{ t['tb.archive'] }} – {{ t['x.archive'] }}">{{ icon('archive') }}</button>
+      <button class="btn" data-variant="destructive" form="f-trash" data-guard data-busy{{ working('trash') }} data-confirm="{{ t['cf.trash'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.trash'] }}" title="{{ t['tb.trash'] }} – {{ t['x.trash'] }}">{{ icon('trash') }}</button>
     </div>
   </div>
 {% endblock %}
@@ -271,7 +272,7 @@
     {% else %}<p class="ka-muted">{{ t['m.none'] }}</p>{% endif %}
     <div class="ka-bar">
       <label class="ka-checks"><input class="input" type="checkbox" name="ai" form="f-prices"> {{ t['f.ai'] }}</label>
-      <button class="btn" data-variant="secondary" data-size="sm" form="f-prices" data-guard data-busy="{{ t['busy.prices'] }}">{{ t['tb.prices'] }}</button>
+      <button class="btn" data-variant="secondary" data-size="sm" form="f-prices" data-guard data-busy="{{ t['busy.prices'] }}"{{ working('prices') }}>{{ t['tb.prices'] }}</button>
     </div>
   </section></div>
 </div>

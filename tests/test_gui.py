@@ -645,7 +645,7 @@ def test_open_window_reloads_after_a_restart_but_not_over_unsaved_edits(gui):
     page = c.get("/items/Helm").text
     boot = page.split('data-boot="', 1)[1].split('"', 1)[0]
     assert boot and c.get("/status").json()["boot"] == boot          # same run: no reload
-    assert "s.boot !== box.dataset.boot && !(window.kaDirty && window.kaDirty())) { location.reload()" in page
+    assert "s.boot && s.boot !== box.dataset.boot && clean()) { location.reload()" in page and "const clean = () => !(window.kaDirty && window.kaDirty());" in page
     assert "window.kaDirty = () => dirty;" in c.get("/static/item.js").text
 
 
@@ -816,3 +816,31 @@ def test_long_kleinanzeigen_actions_show_that_they_run(gui):
         assert f'form="{form}" data-guard data-busy' in page, form
     js = c.get("/static/item.js").text
     assert "ev.submitter" in js and "data-spin" in js and "[data-busy]" in js
+
+
+def test_background_job_answers_at_once_spins_and_reports(gui, monkeypatch):
+    c, settings, src, _ = gui
+    sched = c.app.state.scheduler
+    sched._thread = object()                               # the background loop "runs": jobs are only queued
+    monkeypatch.setattr(engine, "price_check", lambda s, st, **k: {"query": "helm", "median": 90})
+    r = c.post("/items/Helm/prices", data={}, headers=DE, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/items/Helm"      # back at once
+    page = c.get("/items/Helm", headers=DE).text
+    button = page.split('form="f-prices" data-guard', 1)[1].split(">", 1)[0]
+    assert "data-spin disabled" in button                                         # the pressed button spins
+    assert "Preise prüfen: Helm" in page                                          # the sidebar says what runs
+    assert c.get("/status").json()["job"] is None and c.get("/status").json()["queue"][0]["kind"] == "prices"
+    sched._run_job(sched._jobs.popleft())                                         # the loop's turn
+    assert c.get("/status").json()["done_seq"] == 1
+    page = c.get("/items/Helm", headers=DE).text
+    assert "helm: median 90 €" in page and "data-spin disabled" not in page.split('form="f-prices" data-guard', 1)[1].split(">", 1)[0]
+
+
+def test_item_gone_after_a_job_shows_the_jobs_message(gui):
+    c, settings, src, _ = gui
+    sched = c.app.state.scheduler
+    sched._thread = object()
+    c.post("/items/Neu/archive")
+    sched._run_job(sched._jobs.popleft())
+    page = c.get("/items/Neu", headers=DE)                                        # the reload of the old page
+    assert "Archiviert" in page.text and "unknown item" not in page.text

@@ -139,7 +139,10 @@ nothing is due), reserve â‡„ resume (on Kleinanzeigen reserved = paused), sold â
 ad goes, the folder moves to `verkauft/` with a `sale.yaml`), delete ad (the item stays). **kassist**:
 save, archive (folder to `archiv/`), delete (folder to `.papierkorb/`); both delete an
 online ad first. `verkauft/` and `archiv/` are never listed as items; move a folder back to restore it.
-Confirmations are dialogs in the page, not browser pop-ups.
+Confirmations are dialogs in the page, not browser pop-ups. Actions that work in the Kleinanzeigen browser
+(publish, send, price check, reserve, delete, sold, archive) run as background jobs one after the other: the
+page answers at once, the pressed button spins, the sidebar shows what runs, and the page reloads with the
+result.
 
 Pages: items (state, price, market), item editor (every field of the listing structure, key data,
 photos with camera, AI help for text/titles/categories, actions, price check), settings (folder,

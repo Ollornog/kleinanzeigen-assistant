@@ -145,3 +145,37 @@ def test_bot_errors_needing_a_person_bring_the_browser_up(setup, monkeypatch, no
     monkeypatch.setattr(bot, "run", lambda s, c, ads=None: bot.BotResult(True, "ok"))
     engine.run_bot(settings, "update", "1")
     assert shown == [("ensure", None)]
+
+
+def test_jobs_queue_run_in_order_and_report(setup):
+    settings, sched, clock, calls = setup
+    done = []
+    sched.on_done = done.append
+    sched._thread = object()                               # as if the background loop runs: submit only queues
+    a = sched.submit("Helm", "prices", "prices", lambda st: ("success", "median 90 €"))
+    b = sched.submit("KVM", "run", "run", lambda st: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert not a.done and sched.busy("Helm") == {"prices"} and sched.busy("KVM") == {"run"}
+    assert [j["key"] for j in sched.status()["queue"]] == ["Helm", "KVM"] and sched.status()["done_seq"] == 0
+    sched._run_job(sched._jobs.popleft())
+    sched._run_job(sched._jobs.popleft())
+    assert (a.flash_kind, a.message) == ("success", "median 90 €")
+    assert b.flash_kind == "destructive" and "boom" in b.message and b.message.startswith("❌ run:")
+    assert [j.key for j in done] == ["Helm", "KVM"] and sched.status()["done_seq"] == 2
+    assert sched.busy("Helm") == set() and sched.status()["job"] is None
+
+
+def test_jobs_go_before_the_scheduled_sync(setup, monkeypatch):
+    settings, sched, clock, calls = setup
+    order = []
+    monkeypatch.setattr(sched, "due", lambda now: (order.append("due"), sched._stop.set(), None)[2])
+    sched._jobs.append(__import__("kassist.gui.scheduler", fromlist=["Job"]).Job(
+        "Helm", "prices", "prices", lambda st: (order.append("job"), ("success", "ok"))[1]))
+    sched._wake.set()
+    sched._loop()
+    assert order == ["job", "due"]
+
+
+def test_without_the_loop_a_job_runs_right_away(setup):
+    settings, sched, clock, calls = setup
+    job = sched.submit("Helm", "prices", "prices", lambda st: ("success", "done"))
+    assert job.done and job.message == "done" and sched.status()["done_seq"] == 1
