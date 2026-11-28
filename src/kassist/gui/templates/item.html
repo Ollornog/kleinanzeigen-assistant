@@ -38,7 +38,7 @@
     {% if vm.has_listing %}{% set pa = vm.portal_action %}
     <div class="ka-actrow" role="group" aria-label="{{ t['grp.portal'] }}">
       <span class="ka-actlabel">{{ t['grp.portal'] }}</span>
-      <button class="btn ka-bigbtn ka-state" form="{{ pa.form }}" data-guard{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{{ icon(pa.icon) }}<span>{% for w in t[pa.label].split(' ') %}{{ w }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></button>
+      <button class="btn ka-bigbtn ka-state"{% if pa.form == 'f-run' %} form="listing-form" name="then" value="run"{% else %} form="{{ pa.form }}" data-guard{% endif %}{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{{ icon(pa.icon) }}<span>{% for w in t[pa.label].split(' ') %}{{ w }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></button>
       {% if vm.status == 'reserved' %}
       <button class="btn" data-variant="outline" form="f-activate" data-guard data-confirm="{{ t['cf.resume'] }}" data-size="icon" aria-label="{{ t['tb.resume'] }}" title="{{ t['tb.resume'] }} – {{ t['x.resume'] }}">{{ icon('play') }}</button>
       {% else %}

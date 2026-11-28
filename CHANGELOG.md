@@ -34,6 +34,8 @@ All notable changes to this project are documented here. The format follows
   on the item page is an arrow only (name as tooltip and `aria-label`).
 - An open app window reloads itself when kassist was restarted (e.g. after an update), unless edits are unsaved;
   `/status` carries the server run (`boot`).
+- The Kleinanzeigen state button (publish ad / send changes / …) saves what is typed first, then sends it,
+  instead of asking about unsaved edits.
 - Item page: a price card on the right above the market (start price large, reduce-to and minimum with €,
   reference prices own/new/median with their "in the text" tick, shipping and packages); the left card keeps the
   price schedule, the place card only the place.

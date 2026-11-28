@@ -700,3 +700,18 @@ def test_price_card_on_the_right_with_main_prices_and_reference_prices(gui):
     assert "facts.purchase_price" not in facts                                 # no longer among the key data
     plan = page.split(">Preisplan</h2>", 1)[1].split("</section>", 1)[0]
     assert "pricing.schedule.hold_days" in plan and 'name="pricing.start"' not in plan
+
+
+def test_publish_or_send_button_saves_the_form_first(gui, monkeypatch):
+    c, settings, src, _ = gui
+    seen = []
+    monkeypatch.setattr(engine, "run_item",
+                        lambda s, st, key: seen.append(catalog.load_raw(src / key)["title"]) or f"{key}: published")
+    page = c.get("/items/Helm").text
+    assert 'form="listing-form" name="then" value="run"' in page                 # state button submits the editor
+    form = {"title": "Shark Helm Größe M", "description": "x", "pricing.start": "100",
+            "category": "Auto, Rad & Boot > Motorradteile & Zubehör", "then": "run"}
+    r = c.post("/items/Helm", data=form)
+    assert seen == ["Shark Helm Größe M"] and "published" in r.text            # saved before the run
+    r = c.post("/items/Helm", data=form | {"title": ""})                         # invalid: nothing is sent
+    assert seen == ["Shark Helm Größe M"]

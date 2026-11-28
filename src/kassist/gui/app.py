@@ -142,6 +142,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             catalog.save_listing(folder, values, settings.catalog())
         except ValueError as exc:
             return back(f"/items/{quote(key)}", str(exc), "destructive")
+        if form.get("then") == "run":           # the Kleinanzeigen button: save what is typed, then send it
+            return run_now(key)
         return back(f"/items/{quote(key)}", "@ok.saved", "success")
 
     @app.post("/items/{key}/import")
