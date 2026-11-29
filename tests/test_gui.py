@@ -598,8 +598,10 @@ def test_ai_figures_can_be_taken_over(gui):
     c, settings, src, _ = gui
     catalog.write_market(src / "Helm", {"at": "2026-11-22 12:00", "median": 85, "ai": {
         "comparable": 3, "median": 80, "new_price": 249, "new_price_note": "UVP 2021",
-        "suggestion": {"start": 99, "reduce_to": 89, "min_sale": 80}}})
+        "suggestion": {"start": 99, "reduce_to": 89, "min_sale": 80}, "note": "Markt gesättigt."}})
     page = c.get("/items/Helm", headers=DE).text
+    card = page.split('id="market-card"')[1]                                   # AI text, then suggestion, then the check
+    assert card.index("Markt gesättigt.") < card.index("KI-Vorschlag:") < card.index('value="prices"')
     median = page.split('id="median-take"')[1].split("</div>")[0]
     assert 'data-take=\'{"f-market_used": 85}\'' in median and 'data-take=\'{"f-market_used": 80}\'' in median
     assert 'data-take=\'{"f-market_new": 249}\'' in page.split('id="new-take"')[1].split("</div>")[0]
@@ -611,6 +613,8 @@ def test_ai_figures_can_be_taken_over(gui):
     js = c.get("/static/item.js").text
     assert "document.addEventListener('click', (ev) => {\n      const b = ev.target.closest('[data-take]');" in js
     assert "['#market-card', '#median-take', '#new-take'].forEach" in js
+    assert "target.classList.add('ka-flash');" in js and "b.setAttribute('data-taken', '');" in js   # a click answers
+    assert 'data-taken="übernommen"' in page
     catalog.write_market(src / "Helm", {"at": "2026-11-23 12:00", "median": 90})   # newest check without AI
     page = c.get("/items/Helm", headers=DE).text
     assert 'data-take=\'{"f-market_new"' not in page and 'data-take=\'{"f-pricing' not in page                                           # no stale AI figures
@@ -695,7 +699,7 @@ def test_open_window_reloads_after_a_restart_but_not_over_unsaved_edits(gui):
 def test_shipping_packages_in_editor_and_settings(gui):
     c, settings, src, cfg_path = gui
     page = c.get("/items/Helm", headers=DE).text
-    assert 'name="shipping.options" value="DHL_2"' in page and "DHL 31,5 kg" in page and "Versandpakete" in page
+    assert 'name="shipping.options" value="DHL_2"' in page and 'title="DHL 31,5"' in page and "31,5 kg</label>" in page and "Versandpakete" in page
     assert "shipping.cost" not in page
     base = {"title": "Shark Helm Größe S", "description": "x", "pricing.start": "100", "shipping.enabled": "true"}
     r = c.post("/items/Helm", data=base | {"shipping.options": ["DHL_2", "DHL_5"]}, headers=DE)
@@ -746,8 +750,11 @@ def test_editor_ad_left_selling_right_rare_settings_folded(gui):
     assert 'class="field ka-money ka-money-main"' in price
     plan = price.split('<details class="ka-fold" id="plan-fold">', 1)[1].split("</details>", 1)[0]
     assert "pricing.schedule.every_days" in plan and "Schritte ab" in plan.split("</summary>", 1)[0]
-    ship = side.split(">Versand und Kaufen</h2>", 1)[1].split("</section>", 1)[0]
-    assert all(f'name="{n}"' in ship for n in ("shipping.enabled", "shipping.options", "sell_directly"))
+    row = price.split('class="ka-pricerow"', 1)[1]                              # max, min, type side by side
+    assert row.index('name="pricing.start"') < row.index('name="pricing.reduce_to"') < row.index('name="pricing.type"') < row.index('name="pricing.min_sale"')
+    assert price.index('name="pricing.min_sale"') < price.index('id="plan-fold"') < price.index('name="sell_directly"')   # last price, plan, buy directly
+    ship = side.split(">Versand</h2>", 1)[1].split("</section>", 1)[0]
+    assert all(f'name="{n}"' in ship for n in ("shipping.enabled", "shipping.options")) and "sell_directly" not in ship
     market = side.split(">Markt (letzte Suchen)</h2>", 1)[1].split('<details class="card ka-fold ka-more"', 1)[0]
     assert 'name="facts.purchase_price"' in market and 'id="market-card"' in market
     assert market.index('name="facts.market_used"') < market.index('id="market-card"')   # typed prices outside the reloaded part
@@ -756,7 +763,7 @@ def test_editor_ad_left_selling_right_rare_settings_folded(gui):
         assert f'name="{name}"' in more, name
     assert "alles wie üblich" in more.split("</summary>", 1)[0] and "<details" in page and " open" not in page.split('id="more-fold"', 1)[0][-40:]
     assert "Noch nicht bei Kleinanzeigen." in side.split('class="card ka-stand"', 1)[1].split("</section>", 1)[0]
-    assert side.index("ka-stand") < side.index("ka-pricecard") < side.index("Versand und Kaufen") < side.index("Markt (letzte")
+    assert side.index("ka-stand") < side.index("ka-pricecard") < side.index(">Versand</h2>") < side.index("Markt (letzte")
 
 
 def test_publish_or_send_button_saves_the_form_first(gui, monkeypatch):
@@ -1084,9 +1091,45 @@ def test_editor_layout_tiles_packages_and_reference_prices(gui):
     grid = page.split('id="photos"', 1)[1].split("</section>", 1)[0]
     assert grid.index('class="ka-photo"') < grid.index('class="ka-addphoto"') < grid.index('id="cam-open"')   # add tiles last, in the grid
     assert "ka-photo-footer" not in page and grid.count('class="ka-addphoto"') == 2
-    packs = page.split('class="ka-packages"', 1)[1].split("</div>", 1)[0]
+    packs = page.split('class="ka-packages"', 1)[1].split("<p>", 1)[0]
     assert packs.count('class="ka-packsize"') == 3 and packs.index("ka-packsize") < packs.index('name="shipping.options"')
+    for size in packs.split('class="ka-packsize"')[1:]:                         # per size: DHL left, Hermes right
+        dhl, hermes = size.split('class="ka-packcol"')[1:3]
+        assert "Hermes_" not in dhl and "DHL_" not in hermes
     refs = page.split('class="ka-refprices"', 1)[1].split('id="market-card"', 1)[0]
     assert refs.count('class="ka-ref"') == 3 and refs.count('class="ka-money-box"') == 3 and refs.count('class="ka-intext"') == 3
     head = page.split('class="ka-actions-grid"', 1)[1].split("</header>", 1)[0]
     assert "ka-bigbtn" not in head and "<br>" not in head                                 # main action: one line, normal height
+
+
+def test_overview_ticks_online_ads_with_changes_and_sends_them(gui, monkeypatch):
+    c, settings, src, _ = gui
+    (src / "Helm" / "listing.yaml").write_text(
+        "approved: true\ntitle: Shark Helm Größe S\ndescription: x\ncategory: Auto, Rad & Boot\npricing: {start: 100}\n",
+        encoding="utf-8")
+    store = Store(settings.db_path)
+    store.save_item(ItemState("Helm", status="online", ad_id=7, price=100, published_hash="old",
+                              published_snapshot='{"title": "Alter Titel"}'))
+    store.save_item(ItemState("Helm2", status="online", ad_id=8, price=50))       # nothing staged
+    store.close()
+    rows = c.get("/fragments/items", headers=DE).text
+    helm = rows.split('value="Helm"', 1)
+    assert len(helm) == 2 and 'name="keys"' in helm[0][-200:] and 'form="send-form"' in helm[1][:80]
+    assert 'value="Helm2"' not in rows and ">geändert, nicht online</span>" in rows
+    page = c.get("/", headers=DE).text
+    assert 'id="send-form" method="post" action="/items/send-changes"' in page and "Änderungen übertragen (" in page
+    ticks = []
+    monkeypatch.setattr(engine, "tick", lambda s, st: ticks.append(st.item("Helm").approved_hash) or ["Helm: changes sent"])
+    monkeypatch.setattr(engine, "poll_inbox", lambda s, st: None)
+    r = c.post("/items/send-changes", data={"keys": ["Helm", "Helm2", "../x"]}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    li = engine.listings(settings)["Helm"]
+    assert ticks == [catalog.content_hash(li)]                                  # approved before the sync ran
+    store = Store(settings.db_path)
+    assert store.item("Helm2").approved_hash is None                            # not staged: left alone
+    store.close()
+    after = c.get("/fragments/items", headers=DE).text
+    assert "geht mit dem Sync raus" in after and 'name="keys"' not in after          # approved, waiting: no tick box
+    ticks.clear()
+    r = c.post("/items/send-changes", data={"keys": ["Helm", "Helm2"]}, follow_redirects=False)
+    assert ticks == [] and "Nichts zu übertragen." in c.get("/", headers=DE).text   # already approved / unchanged: no sync

@@ -138,12 +138,15 @@ Seitenleiste beendet beides. Ein
 weiterer Klick aufs Tray-Symbol holt das offene Fenster nach vorn (X11, `wmctrl`), statt ein zweites zu öffnen. `kassist gui --background` startet nur mit dem Tray-Symbol; unter
 Einstellungen → Allgemein startet es auf Wunsch beim Anmelden im Hintergrund (XDG-Autostart).
 
-Die Artikelseite hat zwei Knopfreihen. **Kleinanzeigen**: ein Knopf, der sich nach dem Zustand richtet
-(Anzeige aufgeben – gibt vorher frei, falls nötig –, Änderungen übertragen, Preis anpassen, wieder
-einstellen oder Abgleichen, wenn nichts fällig ist), Reservieren ⇄ Fortsetzen (bei Kleinanzeigen ist
-reserviert = pausiert), Verkauft … (Verkaufspreis und Bemerkung: Die Anzeige geht, der Ordner wandert nach
-`verkauft/` mit einer `sale.yaml`), Anzeige löschen (der Artikel bleibt). **kassist**: Speichern, Archivieren (Ordner nach `archiv/`), Löschen (Ordner nach `.papierkorb/`); beide
-löschen eine Online-Anzeige vorher. `verkauft/` und `archiv/` erscheinen nie als Artikel; zum
+Im Kopf der Artikelseite steht ein Hauptknopf, der sich nach dem Zustand richtet (Anzeige aufgeben – gibt
+vorher frei, falls nötig –, Änderungen übertragen, Preis anpassen, wieder einstellen oder Abgleichen, wenn
+nichts fällig ist), daneben Reservieren ⇄ Fortsetzen (bei Kleinanzeigen ist reserviert = pausiert) und das
+Menü „Mehr“: Verkauft … (Verkaufspreis und Bemerkung: Die Anzeige geht, der Ordner wandert nach
+`verkauft/` mit einer `sale.yaml`), Bei Kleinanzeigen löschen (der Artikel bleibt), Archivieren (Ordner nach
+`archiv/`), In den Papierkorb (Ordner nach `.papierkorb/`); beide löschen eine Online-Anzeige vorher.
+Ungespeicherte Änderungen zeigen eine Leiste mit Speichern und Verwerfen. In der Übersicht sind
+Online-Anzeigen mit noch nicht übertragenen Änderungen als „geändert, nicht online“ markiert; anhaken, und
+„Änderungen übertragen“ gibt sie frei und startet den Sync. `verkauft/` und `archiv/` erscheinen nie als Artikel; zum
 Wiederherstellen den Ordner zurückschieben. Rückfragen sind Dialoge in der Seite, keine Browser-Meldungen. Aktionen im Kleinanzeigen-Browser (Aufgeben,
 Übertragen, Preise prüfen, Reservieren, Löschen, Verkauft, Archivieren) laufen nacheinander als Aufgaben im
 Hintergrund: Die Seite antwortet sofort, der gedrückte Knopf dreht sich, die Seitenleiste zeigt, was läuft, und

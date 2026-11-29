@@ -105,6 +105,11 @@ form.ka-inline { display: inline; }
 .ka-items td { vertical-align: top; overflow-wrap: anywhere; white-space: normal; }
 .ka-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ka-sk { display: block; height: .9rem; width: 70%; }
+/* overview: tick online ads with changes, send them in one go */
+.ka-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .6rem .9rem; margin-bottom: 1rem;
+  border: 1px solid var(--border); border-radius: var(--radius-md); }
+.ka-bulk[hidden] { display: none; }
+.ka-pick { vertical-align: middle !important; }
 
 /* photos: compact grid, drag to sort, first = cover */
 .ka-photos { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); touch-action: none; user-select: none; }
@@ -187,10 +192,17 @@ form.ka-inline { display: inline; }
 .ka-facts .ka-bar { margin: 0; }
 .ka-facts select { width: 100%; }
 /* packages: the size as a small heading, then two packages per line, always aligned */
+/* packages: DHL left, Hermes right, one row per size (all packages of an ad must be one size) */
 .ka-packages { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem 1rem; }
-.ka-packages > label { display: flex; gap: .45rem; align-items: center; font-size: .875rem; }
+.ka-packhead { font-size: .8rem; font-weight: 500; }
+.ka-packcol { display: flex; flex-direction: column; gap: .35rem; }
+.ka-packcol label { display: flex; gap: .45rem; align-items: center; font-size: .875rem; }
 .ka-packsize { grid-column: 1 / -1; font-size: .8rem; color: var(--muted-foreground); margin-top: .4rem; }
-.ka-packsize:first-child { margin-top: 0; }
+/* price card: max, min and type side by side; last price, plan and "buy directly" below */
+.ka-pricerow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; align-items: start; }
+.ka-pricerow .select { width: 100%; }
+.ka-pricerow .field > label { white-space: nowrap; }
+.ka-pricerow .ka-dflt-tag { display: none; }   /* too narrow for the tag; the ↺ still shows an own value */
 .card:has(select[name="shipping.enabled"] option[value="false"]:checked) .ka-shipopts { opacity: .5; }   /* no shipping: packages wait */
 .ka-wide { grid-column: 1 / -1; }
 /* price card: the three prices that matter stand out, reference prices below in a compact grid */
@@ -251,3 +263,10 @@ html.js .ka-content .field.ka-hint-open > p { display: block; }
 .ka-info:hover, .field.ka-hint-open .ka-info { color: var(--foreground); }
 .ka-info:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; border-radius: 3px; }
 details.card.ka-more > summary > span:first-child::before { content: none; }   /* the card brings its own chevron */
+/* every button answers a click: it gives a little under the pointer */
+.btn:not(:disabled):active, .ka-menu-item:not(:disabled):active, .ka-addphoto:active { transform: translateY(1px) scale(.98); }
+.btn[data-taken] { border-color: var(--primary); color: var(--primary); }
+/* a value just taken over from the market lights up briefly */
+@keyframes ka-flash { 0%, 45% { outline-color: var(--primary); } 100% { outline-color: transparent; } }
+.input.ka-flash { outline: 2px solid transparent; outline-offset: 2px; animation: ka-flash 1.8s ease-out; }
+@media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } .input.ka-flash { animation: none; } }

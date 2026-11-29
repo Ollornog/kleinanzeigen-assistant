@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Overview: online ads with changes not sent yet are marked "changed, not online" and can be ticked;
+  "Send changes" approves the ticked ones and starts the sync (which sends them with its pauses and limits).
+- Buttons answer a click: they give a little under the pointer; "take" shows "✓ taken" and the fields it
+  filled light up.
+
 - Item actions in two rows: **Kleinanzeigen** (one state button: publish ad / send changes / apply price /
   list again / sync; reserve ⇄ resume; sold …; delete ad) and **kassist** (save, archive, delete). The approve
   toggle is gone: "Publish ad" approves and publishes in one step (`approved: true` in listing.yaml still queues an
@@ -26,6 +31,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Price card: max, min and price type side by side, the last price below, then the price plan and
+  "Direkt kaufen" (moved from the shipping card); the AI suggestion sits between the AI text and "Check
+  prices". Shipping packages: DHL left, Hermes right, one row per size.
 - Item editor polish: all photo tiles one size (the cover keeps its badge), "Add" and "Camera" are tiles at the
   end of the grid; one type scale (card heading, field label, value) instead of uppercase labels and bold
   prices; every control as wide as its column; shipping packages as a grid (size as a small heading, two

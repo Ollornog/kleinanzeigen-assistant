@@ -587,7 +587,16 @@
         if (!target) return;
         target.value = value;
         target.dispatchEvent(new Event('input', { bubbles: true }));
+        target.classList.remove('ka-flash');
+        void target.offsetWidth;                         // restart the highlight on a second click
+        target.classList.add('ka-flash');
       });
+      // the button answers: "✓ taken" for a moment, then its own label again
+      if (!b.dataset.label) b.dataset.label = b.innerHTML;
+      b.textContent = `✓ ${document.getElementById('listing-form')?.dataset.taken || ''}`.trim();
+      b.setAttribute('data-taken', '');
+      clearTimeout(b.kaTimer);
+      b.kaTimer = setTimeout(() => { b.innerHTML = b.dataset.label; b.removeAttribute('data-taken'); }, 1600);
     });
     update();
   }

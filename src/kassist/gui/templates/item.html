@@ -112,7 +112,7 @@
 
 <form id="f-upload" method="post" action="{{ base }}/photos" enctype="multipart/form-data" hidden></form>
 
-<form id="listing-form" method="post" action="{{ base }}" class="ka-cols" data-confirm-text="{{ t['confirm'] }}" data-unsaved-text="{{ t['tb.unsaved'] }}" data-dflt-follows="{{ t['dflt.follows'] }}" data-dflt-own="{{ t['dflt.own'] }}">
+<form id="listing-form" method="post" action="{{ base }}" class="ka-cols" data-confirm-text="{{ t['confirm'] }}" data-unsaved-text="{{ t['tb.unsaved'] }}" data-dflt-follows="{{ t['dflt.follows'] }}" data-dflt-own="{{ t['dflt.own'] }}" data-taken="{{ t['m.taken'] }}">
 <input type="hidden" name="approved" id="approved" value="{{ 'on' if vm.form.approved else '' }}">
 {% for path, norm in vm.follows.items() if path.startswith('facts.') %}<input type="hidden" name="inherit:{{ path }}" value="{{ norm }}">{% endfor %}
 <div class="ka-stack ka-main-col">
@@ -211,15 +211,20 @@
   </section></div>
 
   <div class="card ka-pricecard"><header><h2 class="card-title">{{ t['sec.price'] }}</h2></header><section class="ka-stack">
-    {% for name, label, hint, cls in [('pricing.start', 'f.start', 'h.start', 'ka-money-main'), ('pricing.reduce_to', 'f.reduce_to', 'h.reduce_to', ''), ('pricing.min_sale', 'f.min_sale', 'h.min_sale', '')] %}
+    {% macro money(name, label, hint, cls='') -%}
     <div class="field ka-money {{ cls }}" role="group"><label for="f-{{ name }}">{{ t[label] }}</label>
       <div class="ka-money-box"><input class="input" type="number" step="any" id="f-{{ name }}" name="{{ name }}" value="{{ vm.form[name] }}" placeholder="{{ vm.placeholders.get(name, '') }}"><span aria-hidden="true">€</span></div>
       <p>{{ t[hint] }}</p></div>
-    {% endfor %}
-    <div class="field" role="group"><label for="f-type">{{ t['f.type'] }} {{ dflt('pricing.type') }}</label>
+    {%- endmacro %}
+    <div class="ka-pricerow">
+    {{ money('pricing.start', 'f.max', 'h.start', 'ka-money-main') }}
+    {{ money('pricing.reduce_to', 'f.min', 'h.reduce_to') }}
+    <div class="field" role="group"><label for="f-type">{{ t['f.kind'] }} {{ dflt('pricing.type') }}</label>
         <select class="select" id="f-type" name="pricing.type">
-          {% for v in ['NEGOTIABLE', 'FIXED', 'GIVE_AWAY'] %}<option value="{{ v }}"{% if vm.form['pricing.type'] == v %} selected{% endif %}>{{ t['type.' ~ v] }}</option>{% endfor %}</select>
+          {% for v in ['NEGOTIABLE', 'FIXED', 'GIVE_AWAY'] %}<option value="{{ v }}"{% if vm.form['pricing.type'] == v %} selected{% endif %}>{{ t['type.short.' ~ v] }}</option>{% endfor %}</select>
         <p>{{ t['h.type'] }}</p></div>
+    </div>
+    {{ money('pricing.min_sale', 'f.last', 'h.min_sale') }}
     <details class="ka-fold" id="plan-fold">
       <summary><span>{{ t['sec.plan'] }}</span><span class="ka-muted">{% if vm.plan|length > 1 %}{{ t['pv.sum'].format(a=vm.plan[0].price, b=vm.plan[-1].price, n=vm.plan|length - 1, d=vm.plan[1].day.strftime('%d.%m.')) }}{% else %}{{ t['pv.none'] }}{% endif %}</span></summary>
       <div class="ka-stack">
@@ -238,20 +243,23 @@
     </div>
       </div>
     </details>
+    {{ tri('sell_directly', 'f.sell_directly', 'h.sell_directly') }}
   </section></div>
 
-  <div class="card"><header><h2 class="card-title">{{ t['sec.shipbuy'] }}</h2></header><section class="ka-stack">
+  <div class="card"><header><h2 class="card-title">{{ t['sec.shipping'] }}</h2></header><section class="ka-stack">
     {{ tri('shipping.enabled', 'f.shipping', 'h.shipping') }}
     <div class="field ka-shipopts" role="group"><label>{{ t['f.packages'] }} {{ dflt('shipping.options') }}</label>
       <div class="ka-packages">
+        <span class="ka-packhead">DHL</span><span class="ka-packhead">Hermes</span>
       {%- for size, opts in shipping_sizes.items() %}
         <span class="ka-packsize">{{ t['ship.' ~ size] }}</span>
-        {%- for o in opts %}
-        <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}
+        {%- for carrier in ('DHL', 'Hermes') %}
+        <div class="ka-packcol">{% for o in opts if o.startswith(carrier ~ '_') %}
+          <label title="{{ o|replace('_', ' ') }}"><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o.split('_', 1)[1] }}{% if carrier == 'DHL' %} kg{% endif %}</label>{% endfor %}
+        </div>{% endfor %}
       {%- endfor %}
       </div>
       <p>{{ t['h.packages'] }}</p></div>
-    {{ tri('sell_directly', 'f.sell_directly', 'h.sell_directly') }}
   </section></div>
 
   <div class="card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">
@@ -280,11 +288,11 @@
         {% if m.ai %}<tr><td class="ka-muted">{{ t['m.ai'] }} ({{ m.ai.comparable }})</td><td class="text-end">{{ m.ai.min or '–' }}</td><td class="text-end">{{ m.ai.median or '–' }}</td><td class="text-end">{{ m.ai.max or '–' }}</td></tr>{% endif %}
       {% endfor %}</tbody></table>
     {% set ai = vm.market[0].ai if vm.market[0].ai is defined else None %}
+    {% if ai and ai.note %}<p class="ka-muted">{{ ai.note }}</p>{% endif %}
     {% if ai and ai.suggestion %}<p class="ka-bar"><span><b>{{ t['m.suggestion'] }}:</b> {{ ai.suggestion.start }} → {{ ai.suggestion.reduce_to }} € · min {{ ai.suggestion.min_sale }} €</span>
       <button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-pricing.start": ai.suggestion.start, "f-pricing.reduce_to": ai.suggestion.reduce_to, "f-pricing.min_sale": ai.suggestion.min_sale}|tojson }}' title="{{ t['m.take.prices'] }}">{{ t['m.take'] }}</button></p>{% endif %}
     {% if ai and ai.new_price %}<p class="ka-bar"><span><b>{{ t['m.new_price'] }}:</b> {{ ai.new_price }} €{% if ai.new_price_note %} ({{ ai.new_price_note }}){% endif %}</span>
       <button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_new": ai.new_price}|tojson }}' title="{{ t['f.ai.take'] }} – {{ t['m.new_price.hint'] }}">{{ t['m.take'] }}</button></p>{% endif %}
-    {% if ai and ai.note %}<p class="ka-muted">{{ ai.note }}</p>{% endif %}
     {% else %}<p class="ka-muted">{{ t['m.none'] }}</p>{% endif %}
     <div class="ka-bar">
       <button class="btn" data-variant="secondary" data-size="sm" form="listing-form" name="then" value="prices" data-inline data-busy="{{ t['busy.prices'] }}"{{ working('prices') }}>{{ t['tb.prices'] }}</button>

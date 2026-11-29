@@ -155,6 +155,35 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
         finally:
             st.close()
 
+    @app.post("/items/send-changes")
+    async def send_changes(request: Request):
+        """Overview: approve the changes of the ticked online ads, then sync (it sends them, with its pauses
+        and limits) – the bulk form of the item's "Send changes" button."""
+        keys = [str(k) for k in (await request.form()).getlist("keys")]
+        return await run_in_threadpool(send_changes_now, keys)
+
+    def send_changes_now(keys: list[str]) -> RedirectResponse:
+        st = store()
+        done = []
+        try:
+            current = engine.listings(settings)
+            for key in keys:
+                listing = current.get(key)
+                if folder_of(key) is None or listing is None or planner.staged(listing, st.item(key)) != "pending":
+                    continue                               # unknown, gone or already approved: nothing to do
+                engine.approve_changes(settings, st, key)
+                done.append(key)
+        finally:
+            st.close()
+        if not done:
+            return back("/", "@ok.send_none", "info")
+        flash_msg = "@ok.send_queued|" + ", ".join(done)
+        if sched._thread is not None:
+            sched.trigger()
+            return back("/", flash_msg, "success")
+        sched.run_once("sync")                                 # no loop (`kassist panel`, tests): run here
+        return back("/", "\n".join(sched.last_report) or flash_msg, "destructive" if sched.last_error else "success")
+
     @app.post("/items/{key}")
     async def save_item(request: Request, key: str):
         folder = folder_of(key)

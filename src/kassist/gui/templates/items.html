@@ -8,13 +8,18 @@
 {% if not source_ok %}
 <div class="alert" data-variant="warning" role="status"><section>{{ t['items.empty'] }}</section></div>
 {% else %}
+<form id="send-form" method="post" action="/items/send-changes" class="ka-bulk" hidden>
+  <label class="ka-checks"><input class="input" type="checkbox" id="pick-all"> <span>{{ t['bulk.all'] }}</span></label>
+  <span class="ka-muted ka-grow" id="bulk-note">{{ t['bulk.note'] }}</span>
+  <button class="btn" data-size="sm" id="bulk-send" data-guard data-busy="{{ t['busy.run'] }}" data-confirm="{{ t['bulk.confirm'] }}" disabled><span>{{ t['bulk.send'] }} (<span id="bulk-n">0</span>)</span></button>
+</form>
 <table class="table ka-items">
-  <colgroup><col style="width:4.5rem"><col><col style="width:9rem"><col style="width:5.5rem"><col style="width:8.5rem"><col style="width:7rem"><col style="width:22%"></colgroup>
-  <thead><tr><th></th><th>{{ t['col.item'] }}</th><th>{{ t['col.state'] }}</th><th class="text-end">{{ t['col.price'] }}</th>
+  <colgroup><col style="width:2.25rem"><col style="width:4.5rem"><col><col style="width:9rem"><col style="width:5.5rem"><col style="width:8.5rem"><col style="width:7rem"><col style="width:22%"></colgroup>
+  <thead><tr><th></th><th></th><th>{{ t['col.item'] }}</th><th>{{ t['col.state'] }}</th><th class="text-end">{{ t['col.price'] }}</th>
     <th class="text-end">{{ t['col.reduce'] }}</th><th class="text-end">{{ t['col.market'] }}</th><th>{{ t['col.next'] }}</th></tr></thead>
   <tbody id="item-rows" data-src="/fragments/items">
     {% for _ in range(6) %}
-    <tr aria-hidden="true"><td><span class="ka-thumb skeleton"></span></td><td><span class="skeleton ka-sk" style="width:60%"></span></td>
+    <tr aria-hidden="true"><td></td><td><span class="ka-thumb skeleton"></span></td><td><span class="skeleton ka-sk" style="width:60%"></span></td>
       <td><span class="skeleton ka-sk" style="width:5rem"></span></td><td><span class="skeleton ka-sk"></span></td>
       <td><span class="skeleton ka-sk"></span></td><td><span class="skeleton ka-sk"></span></td><td><span class="skeleton ka-sk"></span></td></tr>
     {% endfor %}
@@ -33,8 +38,27 @@
   filter.addEventListener('input', apply);
   filter.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.preventDefault(); });
   rows.addEventListener('ka-rows', apply);
+  // changes of online ads: tick them, then "Send changes" approves them and starts the sync
+  const bulk = document.getElementById('send-form');
+  const all = document.getElementById('pick-all');
+  const picks = () => [...rows.querySelectorAll('input[name="keys"]')];
+  const ticked = new Set();                     // survives the rows being reloaded
+  const count = () => {
+    const boxes = picks();
+    boxes.forEach((b) => { b.checked = ticked.has(b.value); });
+    const on = boxes.filter((b) => b.checked).length;
+    bulk.hidden = !boxes.length;
+    document.getElementById('bulk-n').textContent = on;
+    document.getElementById('bulk-send').disabled = !on;
+    all.checked = boxes.length > 0 && on === boxes.length;
+    all.indeterminate = on > 0 && on < boxes.length;
+  };
+  const mark = (b, on) => { if (on) ticked.add(b.value); else ticked.delete(b.value); };
+  rows.addEventListener('change', (ev) => { if (ev.target.name === 'keys') { mark(ev.target, ev.target.checked); count(); } });
+  all.addEventListener('change', () => { picks().forEach((b) => { if (!b.closest('tr').hidden) mark(b, all.checked); }); count(); });
+  rows.addEventListener('ka-rows', count);
   fetch(rows.dataset.src, {headers: {'Accept': 'text/html'}}).then((r) => r.text())
-    .then((html) => { rows.innerHTML = html; apply(); });
+    .then((html) => { rows.innerHTML = html; apply(); count(); });
 })();
 </script>
 {% endif %}

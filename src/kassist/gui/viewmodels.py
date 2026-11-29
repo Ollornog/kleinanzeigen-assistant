@@ -41,6 +41,7 @@ def items(settings: Settings, store: Store, today: date | None = None,
         status = "error" if s.error else (item.status if li else "draft")
         check = store.last_price_check(name)
         summary = (check or {}).get("summary") or {}
+        staged = planner.staged(li, item) if li and not s.error else None   # changes not online yet
         rows.append({
             "key": name, "title": li.title if li else "", "category": (li.category or "") if li else "",
             "thumb": _thumb(s.folder, li.images if li else catalog.images_in(s.folder)),
@@ -50,6 +51,7 @@ def items(settings: Settings, store: Store, today: date | None = None,
             "price": item.price if item.price is not None else (li.schedule.start if li else None),
             "reduce_to": li.schedule.floor if li else None, "min_sale": li.min_sale if li else None,
             "market": summary.get("median"), "market_ai": (summary.get("ai") or {}).get("median"),
+            "staged": staged, "changed": engine.changed_fields(li, item) if staged else [],
             "next": "; ".join(f"{a.kind} {a.price} €" for a in planner.plan_item(li, item, today)) if li else "",
         })
     return rows

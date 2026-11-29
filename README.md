@@ -137,12 +137,13 @@ second tray click brings the open window to the front (X11, `wmctrl`) instead of
 `kassist gui --background` starts with the tray icon only; the setting "start at login" writes an XDG
 autostart entry for that.
 
-The item page has two rows of actions. **Kleinanzeigen**: one button that changes with the state
-(publish ad – approving the item first if needed –, send changes, apply price, list again, or sync when
-nothing is due), reserve ⇄ resume (on Kleinanzeigen reserved = paused), sold … (sale price and note: the
-ad goes, the folder moves to `verkauft/` with a `sale.yaml`), delete ad (the item stays). **kassist**:
-save, archive (folder to `archiv/`), delete (folder to `.papierkorb/`); both delete an
-online ad first. `verkauft/` and `archiv/` are never listed as items; move a folder back to restore it.
+The item page head has one main button that changes with the state (publish ad – approving the item
+first if needed –, send changes, apply price, list again, or sync when nothing is due), reserve ⇄ resume
+(on Kleinanzeigen reserved = paused) and a "More" menu: sold … (sale price and note: the ad goes, the
+folder moves to `verkauft/` with a `sale.yaml`), delete on Kleinanzeigen (the item stays), archive (folder
+to `archiv/`), move to the trash (folder to `.papierkorb/`); both delete an online ad first. Unsaved edits
+show a bar with save and discard. In the overview, online ads with changes not sent yet are marked
+"changed, not online"; tick them and "Send changes" approves them and starts the sync. `verkauft/` and `archiv/` are never listed as items; move a folder back to restore it.
 Confirmations are dialogs in the page, not browser pop-ups. Actions that work in the Kleinanzeigen browser
 (publish, send, price check, reserve, delete, sold, archive) run as background jobs one after the other: the
 page answers at once, the pressed button spins, the sidebar shows what runs, and the page reloads with the
