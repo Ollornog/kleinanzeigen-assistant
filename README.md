@@ -80,7 +80,8 @@ Every item has the same structure; `kassist new <folder>` writes the commented t
 ([src/kassist/listing_template.yaml](src/kassist/listing_template.yaml)). Empty values fall back to
 `listing_defaults` in the config. A value the item leaves empty follows the default, also when the default
 changes later. The editor marks such fields "default"; ↺ puts the default back on a field with its own value.
-Items that store a value equal to the default are listed under Settings, and kassist asks before they follow
+Defaults can also give "reduce to" and the lowest sale price as percent of the start price, and words that never
+count in a price check. Items that store a value equal to the default are listed under Settings, and kassist asks before they follow
 it again (also right after a default changed).
 
 ```yaml

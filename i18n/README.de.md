@@ -82,7 +82,8 @@ Jeder Artikel hat denselben Aufbau; `kassist new <ordner>` schreibt die kommenti
 ([src/kassist/listing_template.yaml](../src/kassist/listing_template.yaml)). Leere Werte fallen auf
 `listing_defaults` aus der Config zurück. Ein leer gelassener Wert folgt der Vorgabe, auch wenn sie sich
 später ändert. Der Editor kennzeichnet solche Felder mit „Vorgabe“; ↺ stellt bei einem eigenen Wert die Vorgabe
-wieder her. Artikel, die einen Wert gleich der Vorgabe fest gespeichert haben, stehen in den Einstellungen, und
+wieder her. Vorgaben können auch „runter bis“ und den Mindestpreis als Prozent vom Startpreis setzen und Wörter, die beim
+Preis-Check nie zählen. Artikel, die einen Wert gleich der Vorgabe fest gespeichert haben, stehen in den Einstellungen, und
 kassist fragt, bevor sie wieder der Vorgabe folgen (auch direkt nach einer geänderten Vorgabe).
 
 ```yaml

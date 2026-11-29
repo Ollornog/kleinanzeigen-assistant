@@ -21,15 +21,95 @@
 </section></div>{% endif %}{% endblock %}
 {% block body %}
 <form id="settings-form" method="post" action="/settings">
-<div class="tabs" id="set-tabs">
-  <nav role="tablist" data-variant="line">
-    {% for id, key in [('general', 'tab.general'), ('profile', 'tab.profile'), ('templates', 'tab.templates'), ('shipping', 'tab.shipping'), ('ai', 'tab.ai')] %}
+<div class="tabs ka-settabs" id="set-tabs">
+  <nav role="tablist" aria-orientation="vertical">
+    {% for id, key in [('defaults', 'tab.defaults'), ('texts', 'tab.texts'), ('sellers', 'tab.sellers'), ('general', 'tab.general'), ('ai', 'tab.ai')] %}
     <button type="button" role="tab" id="tab-{{ id }}" aria-controls="panel-{{ id }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ t[key] }}</button>
     {% endfor %}
   </nav>
 
+  <!-- defaults for new items, grouped like the editor -->
+  <div role="tabpanel" id="panel-defaults" aria-labelledby="tab-defaults" tabindex="-1" class="ka-stack ka-panel">
+    <p class="ka-muted">{{ t['set.defaults.hint'] }}</p>
+    <div class="card"><header><h2 class="card-title">{{ t['set.d.price'] }}</h2></header><section class="ka-stack">
+      <div class="ka-grid">
+        <div class="field" role="group"><label>{{ t['f.type'] }}</label>
+          <select class="select" name="d.type">{% for v in ['NEGOTIABLE', 'FIXED', 'GIVE_AWAY'] %}<option value="{{ v }}"{% if vm.d.type == v %} selected{% endif %}>{{ t['type.' ~ v] }}</option>{% endfor %}</select></div>
+        <div class="field" role="group"><label>{{ t['set.reduce_pct'] }}</label><div class="ka-money-box"><input class="input" type="number" name="d.reduce_pct" min="1" max="100" value="{{ vm.d.reduce_pct }}"><span aria-hidden="true">%</span></div><p>{{ t['h.reduce_pct'] }}</p></div>
+        <div class="field" role="group"><label>{{ t['set.min_pct'] }}</label><div class="ka-money-box"><input class="input" type="number" name="d.min_pct" min="1" max="100" value="{{ vm.d.min_pct }}"><span aria-hidden="true">%</span></div><p>{{ t['h.min_pct'] }}</p></div>
+      </div>
+      <div class="ka-grid">
+        <div class="field" role="group"><label>{{ t['f.hold_days'] }}</label><input class="input" type="number" name="d.hold_days" value="{{ vm.d.hold_days }}"><p>{{ t['h.hold_days'] }}</p></div>
+        <div class="field" role="group"><label>{{ t['f.steps'] }}</label><input class="input" type="number" name="d.steps" value="{{ vm.d.steps }}"><p>{{ t['h.steps'] }}</p></div>
+        <div class="field" role="group"><label>{{ t['f.every_days'] }}</label><input class="input" type="number" name="d.every_days" value="{{ vm.d.every_days }}"><p>{{ t['h.every_days'] }}</p></div>
+      </div>
+    </section></div>
+    <div class="card"><header><h2 class="card-title">{{ t['set.d.shipping'] }}</h2><p class="card-description">{{ t['set.shipping.hint'] }}</p></header><section class="ka-stack">
+      <label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.shipping"{% if vm.d.shipping %} checked{% endif %}> {{ t['set.shipping.on'] }}</label>
+      <div class="field ka-wide" role="group"><label>{{ t['f.packages'] }}</label>
+      {%- for size, opts in shipping_sizes.items() %}
+      <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
+        {%- for o in opts %} <label><input class="input" type="checkbox" name="d.shipping_options" value="{{ o }}"{% if o in vm.d.shipping_options %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
+      {%- endfor %}
+      <p>{{ t['set.packages.hint'] }}</p></div>
+      <div class="field" role="group"><label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.sell_directly"{% if vm.d.sell_directly %} checked{% endif %}> {{ t['f.sell_directly'] }}</label><p>{{ t['h.sell_directly'] }}</p></div>
+    </section></div>
+    <div class="card"><header><h2 class="card-title">{{ t['set.d.text'] }}</h2></header><section class="ka-stack">
+      <div class="field" role="group"><label>{{ t['set.default_seller'] }}</label>
+        <select class="select" name="d.seller" style="max-width:16rem"><option value="">–</option>{% for s in vm.sellers %}<option{% if vm.d.seller == s.key %} selected{% endif %}>{{ s.key }}</option>{% endfor %}</select></div>
+      <div class="field" role="group"><label>{{ t['set.default_texts'] }}</label>
+        <div class="ka-checks">{% for b in vm.blocks %}<label><input class="input" type="checkbox" name="d.texts" value="{{ b.key }}"{% if b.key in vm.d.texts %} checked{% endif %}> {{ b.key }}</label>{% endfor %}</div></div>
+      <div class="field" role="group"><label>{{ t['set.fact_show'] }}</label>
+        <div class="ka-checks">{% for k in ['condition', 'function', 'bought_used', 'purchase_price', 'market_new', 'market_used'] %}<label><input class="input" type="checkbox" name="d.fact_show" value="{{ k }}"{% if vm.d.fact_show[k] %} checked{% endif %}> {{ t['f.' ~ k] }}</label>{% endfor %}</div>
+        <p>{{ t['set.fact_show.hint'] }}</p></div>
+    </section></div>
+    <div class="card"><header><h2 class="card-title">{{ t['sec.republish'] }}</h2></header><section class="ka-grid">
+        <div class="field" role="group"><label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.republish"{% if vm.d.republish %} checked{% endif %}> {{ t['f.republish'] }}</label><p>{{ t['h.republish'] }}</p></div>
+        <div class="field" role="group"><label>{{ t['f.after_days'] }}</label><input class="input" type="number" name="d.after_days" value="{{ vm.d.after_days }}"></div>
+        <div class="field" role="group"><label>{{ t['f.max'] }}</label><input class="input" type="number" name="d.max" value="{{ vm.d.max }}"></div>
+    </section></div>
+    <div class="card"><header><h2 class="card-title">{{ t['set.d.check'] }}</h2></header><section class="ka-stack">
+      <div class="field" role="group"><label>{{ t['set.exclude'] }}</label><input class="input" name="d.exclude" value="{{ vm.d.exclude }}" placeholder="{{ t['set.exclude.ph'] }}"><p>{{ t['h.d.exclude'] }}</p></div>
+    </section></div>
+  </div>
+
+  <!-- texts: standard texts, condition texts -->
+  <div role="tabpanel" id="panel-texts" aria-labelledby="tab-texts" tabindex="-1" hidden class="ka-stack ka-panel">
+    <div class="card"><header><h2 class="card-title">{{ t['set.blocks'] }}</h2><p class="card-description">{{ t["set.remove"] }}</p></header><section class="ka-stack">
+      <div class="ka-stack" id="blocks">
+      {% for b in vm.blocks + [{'key': '', 'text': ''}] %}
+      <div class="ka-block"{% if b.key %} data-sortable{% endif %}>
+        {% if b.key %}<span class="ka-grip" title="{{ t['set.drag'] }}" aria-label="{{ t['set.drag'] }}"><svg data-icon-lu="grip-vertical" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span>{% else %}<span></span>{% endif %}
+        <input class="input" name="block.key" value="{{ b.key }}" placeholder="{{ t['set.add'] }}…">
+        <textarea class="textarea" name="block.text" rows="3">{{ b.text }}</textarea>
+        {% if b.key %}<button type="button" class="btn" data-variant="ghost" data-size="sm" data-delete-row>{{ t['set.delete'] }}</button>{% else %}<span></span>{% endif %}
+      </div>{% endfor %}
+      </div>
+    </section></div>
+    <div class="card"><header><h2 class="card-title">{{ t['set.conditions'] }}</h2><p class="card-description">{{ t['set.conditions.hint'] }}</p></header><section class="ka-grid">
+      {% for c in vm.conditions %}
+      <div class="field" role="group"><label for="cond-{{ c.key }}">{{ t['cond.' ~ c.key] }}</label>
+        <textarea class="textarea" id="cond-{{ c.key }}" name="cond.{{ c.key }}" rows="2">{{ c.text }}</textarea></div>
+      {% endfor %}
+    </section></div>
+  </div>
+
+  <!-- sellers -->
+  <div role="tabpanel" id="panel-sellers" aria-labelledby="tab-sellers" tabindex="-1" hidden class="ka-stack ka-panel">
+    <div class="card"><header><h2 class="card-title">{{ t['set.sellers'] }}</h2><p class="card-description">{{ t["set.remove"] }}</p></header><section class="ka-stack">
+      {% for s in vm.sellers + [{'key': '', 'name': '', 'zipcode': '', 'city': ''}] %}
+      <div class="ka-row">
+        <div class="field" role="group"><label>{{ t['set.key'] }}</label><input class="input" name="seller.key" value="{{ s.key }}" placeholder="{{ t['set.add'] }}…"></div>
+        <div class="field" role="group"><label>{{ t['set.name'] }}</label><input class="input" name="seller.name" value="{{ s.name }}"></div>
+        <div class="field" role="group"><label>{{ t['f.zipcode'] }}</label><input class="input" name="seller.zipcode" value="{{ s.zipcode }}"></div>
+        <div class="field" role="group"><label>{{ t['f.city'] }}</label><input class="input" name="seller.city" value="{{ s.city }}"></div>
+        {% if s.key %}<button type="button" class="btn" data-variant="ghost" data-size="sm" data-delete-row>{{ t['set.delete'] }}</button>{% else %}<span></span>{% endif %}
+      </div>{% endfor %}
+    </section></div>
+  </div>
+
   <!-- general: folder, automatic sync, browser, limits -->
-  <div role="tabpanel" id="panel-general" aria-labelledby="tab-general" tabindex="-1" class="ka-stack ka-panel">
+  <div role="tabpanel" id="panel-general" aria-labelledby="tab-general" tabindex="-1" hidden class="ka-stack ka-panel">
     <div class="card"><header><h2 class="card-title">{{ t['set.folder'] }}</h2><p class="card-description">{{ t['set.folder.hint'] }}</p></header>
       <section class="ka-bar">
         <input class="input ka-grow" name="source_dir" value="{{ vm.source_dir }}"{% if not vm.source_ok %} aria-invalid="true"{% endif %}>
@@ -59,75 +139,6 @@
     </section></div>
   </div>
 
-  <!-- profile: sellers -->
-  <div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" tabindex="-1" hidden class="ka-stack ka-panel">
-    <div class="card"><header><h2 class="card-title">{{ t['set.sellers'] }}</h2><p class="card-description">{{ t["set.remove"] }}</p></header><section class="ka-stack">
-      {% for s in vm.sellers + [{'key': '', 'name': '', 'zipcode': '', 'city': ''}] %}
-      <div class="ka-row">
-        <div class="field" role="group"><label>{{ t['set.key'] }}</label><input class="input" name="seller.key" value="{{ s.key }}" placeholder="{{ t['set.add'] }}…"></div>
-        <div class="field" role="group"><label>{{ t['set.name'] }}</label><input class="input" name="seller.name" value="{{ s.name }}"></div>
-        <div class="field" role="group"><label>{{ t['f.zipcode'] }}</label><input class="input" name="seller.zipcode" value="{{ s.zipcode }}"></div>
-        <div class="field" role="group"><label>{{ t['f.city'] }}</label><input class="input" name="seller.city" value="{{ s.city }}"></div>
-        {% if s.key %}<button type="button" class="btn" data-variant="ghost" data-size="sm" data-delete-row>{{ t['set.delete'] }}</button>{% else %}<span></span>{% endif %}
-      </div>{% endfor %}
-      <div class="field" role="group"><label>{{ t['set.default_seller'] }}</label>
-        <select class="select" name="d.seller" style="max-width:16rem"><option value="">–</option>{% for s in vm.sellers %}<option{% if vm.d.seller == s.key %} selected{% endif %}>{{ s.key }}</option>{% endfor %}</select></div>
-    </section></div>
-  </div>
-
-  <!-- templates: standard texts and price defaults -->
-  <div role="tabpanel" id="panel-templates" aria-labelledby="tab-templates" tabindex="-1" hidden class="ka-stack ka-panel">
-    <div class="card"><header><h2 class="card-title">{{ t['set.conditions'] }}</h2><p class="card-description">{{ t['set.conditions.hint'] }}</p></header><section class="ka-grid">
-      {% for c in vm.conditions %}
-      <div class="field" role="group"><label for="cond-{{ c.key }}">{{ t['cond.' ~ c.key] }}</label>
-        <textarea class="textarea" id="cond-{{ c.key }}" name="cond.{{ c.key }}" rows="2">{{ c.text }}</textarea></div>
-      {% endfor %}
-    </section></div>
-    <div class="card"><header><h2 class="card-title">{{ t['set.blocks'] }}</h2><p class="card-description">{{ t["set.remove"] }}</p></header><section class="ka-stack">
-      <div class="ka-stack" id="blocks">
-      {% for b in vm.blocks + [{'key': '', 'text': ''}] %}
-      <div class="ka-block"{% if b.key %} data-sortable{% endif %}>
-        {% if b.key %}<span class="ka-grip" title="{{ t['set.drag'] }}" aria-label="{{ t['set.drag'] }}"><svg data-icon-lu="grip-vertical" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span>{% else %}<span></span>{% endif %}
-        <input class="input" name="block.key" value="{{ b.key }}" placeholder="{{ t['set.add'] }}…">
-        <textarea class="textarea" name="block.text" rows="3">{{ b.text }}</textarea>
-        {% if b.key %}<button type="button" class="btn" data-variant="ghost" data-size="sm" data-delete-row>{{ t['set.delete'] }}</button>{% else %}<span></span>{% endif %}
-      </div>{% endfor %}
-      </div>
-      <div class="field" role="group"><label>{{ t['set.default_texts'] }}</label>
-        <div class="ka-checks">{% for b in vm.blocks %}<label><input class="input" type="checkbox" name="d.texts" value="{{ b.key }}"{% if b.key in vm.d.texts %} checked{% endif %}> {{ b.key }}</label>{% endfor %}</div></div>
-      <div class="field" role="group"><label>{{ t['set.fact_show'] }}</label>
-        <div class="ka-checks">{% for k in ['condition', 'function', 'bought_used', 'purchase_price', 'market_new', 'market_used'] %}<label><input class="input" type="checkbox" name="d.fact_show" value="{{ k }}"{% if vm.d.fact_show[k] %} checked{% endif %}> {{ t['f.' ~ k] }}</label>{% endfor %}</div>
-        <p>{{ t['set.fact_show.hint'] }}</p></div>
-    </section></div>
-    <div class="card"><header><h2 class="card-title">{{ t['set.price_defaults'] }}</h2></header><section class="ka-stack">
-      <div class="ka-grid">
-        <div class="field" role="group"><label>{{ t['f.type'] }}</label>
-          <select class="select" name="d.type">{% for v in ['NEGOTIABLE', 'FIXED', 'GIVE_AWAY'] %}<option value="{{ v }}"{% if vm.d.type == v %} selected{% endif %}>{{ t['type.' ~ v] }}</option>{% endfor %}</select></div>
-        <div class="field" role="group"><label>{{ t['f.hold_days'] }}</label><input class="input" type="number" name="d.hold_days" value="{{ vm.d.hold_days }}"><p>{{ t['h.hold_days'] }}</p></div>
-        <div class="field" role="group"><label>{{ t['f.steps'] }}</label><input class="input" type="number" name="d.steps" value="{{ vm.d.steps }}"><p>{{ t['h.steps'] }}</p></div>
-        <div class="field" role="group"><label>{{ t['f.every_days'] }}</label><input class="input" type="number" name="d.every_days" value="{{ vm.d.every_days }}"><p>{{ t['h.every_days'] }}</p></div>
-      </div>
-      <div class="ka-grid">
-        <div class="field" role="group"><label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.republish"{% if vm.d.republish %} checked{% endif %}> {{ t['f.republish'] }}</label><p>{{ t['h.republish'] }}</p></div>
-        <div class="field" role="group"><label>{{ t['f.after_days'] }}</label><input class="input" type="number" name="d.after_days" value="{{ vm.d.after_days }}"></div>
-        <div class="field" role="group"><label>{{ t['f.max'] }}</label><input class="input" type="number" name="d.max" value="{{ vm.d.max }}"></div>
-      </div>
-    </section></div>
-  </div>
-
-  <!-- shipping -->
-  <div role="tabpanel" id="panel-shipping" aria-labelledby="tab-shipping" tabindex="-1" hidden class="ka-stack ka-panel">
-    <div class="card"><header><h2 class="card-title">{{ t['tab.shipping'] }}</h2><p class="card-description">{{ t['set.shipping.hint'] }}</p></header><section class="ka-stack">
-      <label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.shipping"{% if vm.d.shipping %} checked{% endif %}> {{ t['set.shipping.on'] }}</label>
-      <label class="ka-checks"><input class="input" type="checkbox" role="switch" name="d.sell_directly"{% if vm.d.sell_directly %} checked{% endif %}> {{ t['f.sell_directly'] }}</label>
-      <div class="field ka-wide" role="group"><label>{{ t['f.packages'] }}</label>
-      {%- for size, opts in shipping_sizes.items() %}
-      <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
-        {%- for o in opts %} <label><input class="input" type="checkbox" name="d.shipping_options" value="{{ o }}"{% if o in vm.d.shipping_options %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
-      {%- endfor %}
-      <p>{{ t['set.packages.hint'] }}</p></div>
-    </section></div>
-  </div>
 
   <!-- ai -->
   <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" tabindex="-1" hidden class="ka-stack ka-panel">

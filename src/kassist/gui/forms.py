@@ -193,6 +193,22 @@ def settings_values(form: Mapping[str, str], rows: Mapping[str, list[str]], curr
             sched[name] = _number(value, name, int)
 
     defaults["pricing"] = {"type": form.get("d.type") or "NEGOTIABLE", "schedule": sched}
+    pct = {}
+    for name, key in (("d.reduce_pct", "reduce_to_percent"), ("d.min_pct", "min_sale_percent")):
+        value = (form.get(name) or "").strip()
+        if value:
+            number = _number(value, key, int)
+            if not 1 <= number <= 100:
+                raise FormError(f"{key}: 1 to 100 percent")
+            pct[key] = number
+    if pct.get("min_sale_percent", 0) > pct.get("reduce_to_percent", 100):
+        raise FormError("lowest sale price above 'reduce to'")
+    defaults["pricing"].update(pct)
+    exclude = [w.strip() for w in (form.get("d.exclude") or "").split(",") if w.strip()]
+    if exclude:
+        defaults["price_check"] = {"exclude": exclude}
+    else:
+        defaults.pop("price_check", None)
     defaults["shipping"] = {"enabled": form.get("d.shipping") == "on"}
     defaults["sell_directly"] = form.get("d.sell_directly") == "on"
     packages = [o for o in rows.get("d.shipping_options", []) if o]

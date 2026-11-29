@@ -296,8 +296,10 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
     if pricing.get("start") in (None, ""):
         raise ValueError("missing field: pricing.start")
     start = int(pricing["start"])
-    reduce_to = int(pricing.get("reduce_to", start))
-    min_sale = int(pricing.get("min_sale", reduce_to))
+    # without own values: the settings may give "reduce to" and the lowest sale price as percent of the start
+    reduce_to = int(pricing["reduce_to"]) if "reduce_to" in pricing else _percent(start, pricing.get("reduce_to_percent"), start)
+    min_sale = int(pricing["min_sale"]) if "min_sale" in pricing else \
+        min(reduce_to, _percent(start, pricing.get("min_sale_percent"), reduce_to))
     if min_sale > reduce_to:
         raise ValueError(f"pricing.min_sale {min_sale} is above pricing.reduce_to {reduce_to}")
     sched = pricing.get("schedule") or {}
@@ -362,11 +364,21 @@ def listing_from_dict(folder: Path, raw: dict[str, Any], cat: Catalog) -> Listin
         available_from=available_from, available_until=available_until,
         republish=bool(rep.get("enabled", True)), republish_after_days=int(rep.get("after_days", 14)),
         max_republish=int(rep.get("max", 2)),
-        price_query=check.get("query"), price_exclude=[str(w).lower() for w in check.get("exclude") or []],
+        price_query=check.get("query"), price_exclude=_exclude(cat.defaults, raw),
         images=images_in(folder, (d.get("photos") or {}).get("order"), (d.get("photos") or {}).get("skip")),
         attributes=_with_condition(dict(d.get("attributes") or {}), condition),
         condition=condition, purchase_price=purchase_price, facts=facts,
     )
+
+
+def _percent(start: int, percent: Any, fallback: int) -> int:
+    return round(start * int(percent) / 100) if percent not in (None, "") else fallback
+
+
+def _exclude(defaults: dict[str, Any], raw: dict[str, Any]) -> list[str]:
+    """Words that never count in a price check: the settings' list plus the item's own."""
+    words = [*((defaults.get("price_check") or {}).get("exclude") or []), *((raw.get("price_check") or {}).get("exclude") or [])]
+    return list(dict.fromkeys(str(w).strip().lower() for w in words if str(w).strip()))
 
 
 def _with_condition(attributes: dict[str, Any], condition: str | None) -> dict[str, Any]:

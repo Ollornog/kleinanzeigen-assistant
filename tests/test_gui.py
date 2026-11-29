@@ -983,3 +983,35 @@ def test_settings_ask_before_items_follow_the_defaults(gui):
     c.post("/settings/follow/dismiss")                                              # "keep their values"
     assert 'id="pinned-change"' not in c.get("/settings", headers=DE).text
     assert catalog.load_raw(src / "Helm")["pricing"]["type"] == "FIXED"
+
+
+def test_settings_sections_and_new_defaults(gui):
+    c, settings, src, cfg_path = gui
+    page = c.get("/settings", headers=DE).text
+    tabs = page.split('role="tablist"', 1)[1].split("</nav>", 1)[0]
+    assert [t for t in ("Anzeigen-Vorgaben", "Texte", "Verkäufer", "Allgemein", "KI") if t in tabs] == \
+        ["Anzeigen-Vorgaben", "Texte", "Verkäufer", "Allgemein", "KI"]
+    assert tabs.index("Anzeigen-Vorgaben") < tabs.index("Texte") < tabs.index("Verkäufer") < tabs.index("Allgemein")
+    defaults = page.split('id="panel-defaults"', 1)[1].split('id="panel-texts"', 1)[0]
+    for name in ("d.type", "d.reduce_pct", "d.min_pct", "d.shipping", "d.shipping_options", "d.sell_directly",
+                 "d.seller", "d.texts", "d.fact_show", "d.republish", "d.exclude"):
+        assert f'name="{name}"' in defaults, name                                    # every item default in one place
+    assert 'name="block.key"' in page.split('id="panel-texts"', 1)[1].split('id="panel-sellers"', 1)[0]
+    base = {"source_dir": str(src), "seller.key": ["alex"], "seller.name": ["Alex"], "seller.zipcode": ["10115"],
+            "seller.city": ["Berlin"], "block.key": ["legal"], "block.text": ["Privatverkauf."], "d.seller": "alex",
+            "d.texts": ["legal"], "d.type": "NEGOTIABLE", "l.max_publish": "3", "l.max_actions": "8",
+            "l.pause_min": "45", "l.pause_max": "150", "llm.command": "claude -p"}
+    c.post("/settings", data=base | {"d.reduce_pct": "80", "d.min_pct": "70", "d.exclude": "defekt, Suche ,"})
+    d = settings.raw["listing_defaults"]
+    assert d["pricing"]["reduce_to_percent"] == 80 and d["pricing"]["min_sale_percent"] == 70
+    assert d["price_check"] == {"exclude": ["defekt", "Suche"]}
+    page = c.get("/settings", headers=DE).text
+    assert 'name="d.reduce_pct" min="1" max="100" value="80"' in page and 'value="defekt, Suche"' in page
+    assert catalog.load_listing(src / "Helm", settings.catalog()).min_sale == 70     # Helm: start 100, own reduce_to 90
+    r = c.post("/settings", data=base | {"d.reduce_pct": "120"})
+    assert "1 to 100 percent" in r.text and settings.raw["listing_defaults"]["pricing"]["reduce_to_percent"] == 80
+    r = c.post("/settings", data=base | {"d.reduce_pct": "60", "d.min_pct": "70"})
+    assert "lowest sale price above" in r.text
+    c.post("/settings", data=base)                                                    # emptied: gone again
+    assert "reduce_to_percent" not in settings.raw["listing_defaults"]["pricing"]
+    assert "price_check" not in settings.raw["listing_defaults"]

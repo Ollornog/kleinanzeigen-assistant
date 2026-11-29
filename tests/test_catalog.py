@@ -360,3 +360,22 @@ def test_condition_also_fills_the_site_condition_field(tmp_path):
     own = raw | {"attributes": {"auto.condition_s": "like_new"}}                # the item's own value wins
     assert listing_from_dict(folder, own, Catalog()).attributes == {"auto.condition_s": "like_new"}
     assert listing_from_dict(folder, raw | {"facts": {}}, Catalog()).attributes == {}
+
+
+def test_percent_defaults_and_price_check_words(tmp_path):
+    from kassist import catalog
+    folder = tmp_path / "Helm"
+    folder.mkdir()
+    (folder / "a.jpg").write_bytes(b"\xff\xd8")
+    raw = {"title": "Shark Helm", "description": "x", "pricing": {"start": 49}, "price_check": {"exclude": ["Kinder"]}}
+    cat = catalog.Catalog(defaults={"pricing": {"reduce_to_percent": 80, "min_sale_percent": 70},
+                                    "price_check": {"exclude": ["defekt", "kinder"]}})
+    li = catalog.listing_from_dict(folder, raw, cat)
+    assert (li.schedule.floor, li.min_sale) == (39, 34)                              # 80 % / 70 % of 49
+    assert li.price_exclude == ["defekt", "kinder"]                                 # settings + own, once
+    li = catalog.listing_from_dict(folder, raw | {"pricing": {"start": 49, "reduce_to": 45}}, cat)
+    assert (li.schedule.floor, li.min_sale) == (45, 34)                              # own value wins
+    li = catalog.listing_from_dict(folder, raw | {"pricing": {"start": 49, "reduce_to": 30}}, cat)
+    assert li.min_sale == 30                                                         # never above "reduce to"
+    li = catalog.listing_from_dict(folder, raw, catalog.Catalog())
+    assert (li.schedule.floor, li.min_sale) == (49, 49) and li.price_exclude == ["kinder"]   # no defaults: as before

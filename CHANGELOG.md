@@ -26,6 +26,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Settings: sections listed on the left (item defaults, texts, sellers, general, AI). All item defaults stand
+  in one place, grouped like the editor: price, shipping and buying (incl. buy directly), ad text (seller,
+  standard texts, key data in text), after expiry, price check.
+- New defaults: "reduce to" and the lowest sale price as percent of the start price (for items without own
+  values), and words that never count in a price check (items add their own).
 - Fields with a default follow it instead of copying it: the editor marks them "default" or "own value", ↺
   puts the default back, and saving leaves unchanged defaults out of the item, so a later change of a default
   reaches it. Items that store a value equal to a default are listed under Settings; after a default changes,

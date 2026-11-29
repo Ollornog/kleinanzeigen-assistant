@@ -200,3 +200,11 @@ form.ka-inline { display: inline; }
 .ka-pinned { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .ka-pinned label { align-items: flex-start; }
 .ka-pinned-sum { cursor: pointer; font-weight: 600; padding: .25rem 0; }
+/* settings: sections as a list on the left, the open one on the right */
+.ka-settabs { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.ka-settabs > [role=tablist] { display: flex; flex-direction: column; gap: .15rem; position: sticky; top: 0; border: 0; }
+.ka-settabs > [role=tablist] [role=tab] { justify-content: flex-start; text-align: left; padding: .45rem .6rem; border-radius: var(--radius-md); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ka-settabs > [role=tablist] [role=tab][aria-selected=true], .ka-settabs > [role=tablist] [role=tab]:hover { background: var(--muted); }
+.ka-settabs > [role=tablist] [role=tab][aria-selected=true] { font-weight: 600; }
+.ka-settabs > .ka-panel { padding-top: 0; }
+@media (max-width: 720px) { .ka-settabs { grid-template-columns: 1fr; } .ka-settabs > [role=tablist] { flex-direction: row; flex-wrap: wrap; position: static; } }
