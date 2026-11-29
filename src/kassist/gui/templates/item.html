@@ -110,7 +110,28 @@
 <form id="listing-form" method="post" action="{{ base }}" class="ka-cols" data-confirm-text="{{ t['confirm'] }}" data-unsaved-text="{{ t['tb.unsaved'] }}" data-dflt-follows="{{ t['dflt.follows'] }}" data-dflt-own="{{ t['dflt.own'] }}">
 <input type="hidden" name="approved" id="approved" value="{{ 'on' if vm.form.approved else '' }}">
 {% for path, norm in vm.follows.items() if path.startswith('facts.') %}<input type="hidden" name="inherit:{{ path }}" value="{{ norm }}">{% endfor %}
-<div class="ka-stack">
+<div class="ka-stack ka-main-col">
+  <div class="card"><header><h2 class="card-title">{{ t['item.photos'] }}</h2><p class="card-description">{{ t['ph.drag'] }}</p></header><section class="ka-stack">
+    <div class="ka-photos" id="photos">{% for p in vm.photos %}
+      <figure class="ka-photo"{% if p.skipped %} data-skipped{% endif %}{% if p.cover %} data-cover{% endif %} data-full="{{ p.url }}" data-name="{{ p.name }}">
+        <img src="{{ p.thumb }}" alt="{{ p.name }}" loading="lazy" draggable="false">
+        <input type="hidden" name="photos.order" value="{{ p.name }}">
+        <input type="checkbox" name="photos.skip" value="{{ p.name }}" hidden{% if p.skipped %} checked{% endif %}>
+        <span class="badge ka-cover" data-variant="info">{{ t['ph.cover'] }}</span>
+        <span class="badge ka-off" data-variant="muted">{{ t['ph.skipped'] }}</span>
+      </figure>{% endfor %}
+    </div>
+  </section>
+  <footer class="ka-photo-footer">
+      <button type="button" class="btn ka-photobtn" data-variant="outline" data-size="sm" id="cam-open" title="{{ t['cam.open'] }}" aria-label="{{ t['cam.open'] }}">
+        <svg data-icon-lu="camera" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>
+      </button>
+      <label class="btn ka-photobtn" data-variant="outline" data-size="sm" title="{{ t['item.upload'] }}" aria-label="{{ t['item.upload'] }}">
+        <svg data-icon-lu="plus" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <input type="file" name="files" accept="image/*" multiple form="f-upload" hidden onchange="this.form.submit()">
+      </label>
+  </footer></div>
+
   <div class="card"><header><h2 class="card-title">{{ t['sec.ad'] }}</h2></header><section class="ka-stack">
     <div class="field" role="group">
       <div class="ka-labelrow"><label for="f-title">{{ t['f.title'] }}</label><button type="button" class="btn ka-aiicon" data-variant="ghost" data-size="sm" data-ai="titles" title="{{ t['ai.titles'] }}" aria-label="{{ t['ai.titles'] }}"><svg data-icon-lu="sparkles" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg></button></div>
@@ -168,13 +189,27 @@
         {% for s in vm.sellers %}<option value="{{ s }}"{% if vm.form.seller == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>
       <p>{{ t['h.seller'] }}</p></div>
   </section></div>
+</div>
 
-  <div class="card"><header><h2 class="card-title">{{ t['sec.plan'] }}</h2></header><section class="ka-stack">
-    <div class="ka-grid">
-      <div class="field" role="group"><label for="f-type">{{ t['f.type'] }} {{ dflt('pricing.type') }}</label>
+<div class="ka-stack ka-side">
+  <div class="card ka-stand"><header><h2 class="card-title">{{ t['sec.stand'] }}</h2></header><section class="ka-stack">
+    <p><b>{% if vm.stand.since %}{{ t['stand.since'].format(state=t['state.' ~ vm.status], day=vm.stand.since.strftime('%d.%m.')) }}{% else %}{{ t['state.' ~ vm.status] }}{% endif %}</b>{% if vm.stand.price %} · {{ vm.stand.price }} €{% endif %}</p>
+    <p class="ka-muted">{% if vm.stand.next %}{{ t['stand.next'].format(price=vm.stand.next.price, day=vm.stand.next.day.strftime('%d.%m.')) }}{% elif vm.stand.since %}{{ t['stand.no_next'] }}{% else %}{{ t['stand.not_online'] }}{% endif %}</p>
+  </section></div>
+
+  <div class="card ka-pricecard"><header><h2 class="card-title">{{ t['sec.price'] }}</h2></header><section class="ka-stack">
+    {% for name, label, hint, cls in [('pricing.start', 'f.start', 'h.start', 'ka-money-main'), ('pricing.reduce_to', 'f.reduce_to', 'h.reduce_to', ''), ('pricing.min_sale', 'f.min_sale', 'h.min_sale', '')] %}
+    <div class="field ka-money {{ cls }}" role="group"><label for="f-{{ name }}">{{ t[label] }}</label>
+      <div class="ka-money-box"><input class="input" type="number" step="any" id="f-{{ name }}" name="{{ name }}" value="{{ vm.form[name] }}" placeholder="{{ vm.placeholders.get(name, '') }}"><span aria-hidden="true">€</span></div>
+      <p>{{ t[hint] }}</p></div>
+    {% endfor %}
+    <div class="field" role="group"><label for="f-type">{{ t['f.type'] }} {{ dflt('pricing.type') }}</label>
         <select class="select" id="f-type" name="pricing.type">
           {% for v in ['NEGOTIABLE', 'FIXED', 'GIVE_AWAY'] %}<option value="{{ v }}"{% if vm.form['pricing.type'] == v %} selected{% endif %}>{{ t['type.' ~ v] }}</option>{% endfor %}</select>
         <p>{{ t['h.type'] }}</p></div>
+    <details class="ka-fold" id="plan-fold">
+      <summary><span>{{ t['sec.plan'] }}</span><span class="ka-muted">{% if vm.plan|length > 1 %}{{ t['pv.sum'].format(a=vm.plan[0].price, b=vm.plan[-1].price, n=vm.plan|length - 1, d=vm.plan[1].day.strftime('%d.%m.')) }}{% else %}{{ t['pv.none'] }}{% endif %}</span></summary>
+      <div class="ka-stack">
       {{ text('pricing.schedule.hold_days', 'f.hold_days', 'h.hold_days', type='number') }}
       {{ text('pricing.schedule.every_days', 'f.every_days', 'h.every_days', type='number') }}
       <div class="field" role="group">
@@ -182,67 +217,28 @@
         <p>{{ t['h.fixed_step'] }}</p></div>
       <div data-step-mode="equal">{{ text('pricing.schedule.steps', 'f.steps', 'h.steps', type='number') }}</div>
       <div data-step-mode="fixed">{{ text('pricing.schedule.step', 'f.step', 'h.step') }}</div>
-    </div>
     <div class="ka-plan">
       <b>{{ t['pv.title'] }}</b>
       {% if vm.plan|length > 1 %}
       <ol>{% for s in vm.plan %}<li><span>{{ s.price }} €</span> <span class="ka-muted">{% if loop.first %}{{ t['pv.today'] }} ({{ s.day.strftime('%d.%m.') }}){% else %}{{ t['pv.from'] }} {{ s.day.strftime('%d.%m.%Y') }}{% endif %}{% if s.last %} · {{ t['pv.end'] }}{% endif %}</span></li>{% endfor %}</ol>
       {% else %}<span class="ka-muted">{{ t['pv.none'] }}</span>{% endif %}
     </div>
+      </div>
+    </details>
   </section></div>
 
-  <div class="card"><header><h2 class="card-title">{{ t['sec.availability'] }}</h2></header><section class="ka-grid">
-    {{ text('availability.from', 'f.from', 'h.from', type='date') }}
-    {{ text('availability.until', 'f.until', 'h.until', type='date') }}
+  <div class="card"><header><h2 class="card-title">{{ t['sec.shipbuy'] }}</h2></header><section class="ka-stack">
+    {{ tri('shipping.enabled', 'f.shipping', 'h.shipping') }}
+    <div class="field" role="group"><label>{{ t['f.packages'] }} {{ dflt('shipping.options') }}</label>
+      {%- for size, opts in shipping_sizes.items() %}
+      <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
+        {%- for o in opts %} <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
+      {%- endfor %}
+      <p>{{ t['h.packages'] }}</p></div>
+    {{ tri('sell_directly', 'f.sell_directly', 'h.sell_directly') }}
   </section></div>
 
-  <div class="card"><header><h2 class="card-title">{{ t['sec.place'] }}</h2><p class="card-description">{{ t['h.place'] }}</p></header><section class="ka-grid">
-    {{ text('location.zipcode', 'f.zipcode') }}
-    {{ text('location.city', 'f.city') }}
-  </section></div>
-
-  <div class="card"><header><h2 class="card-title">{{ t['sec.republish'] }}</h2><p class="card-description">{{ t['h.republish'] }}</p></header><section class="ka-grid">
-    {{ tri('republish.enabled', 'f.republish') }}
-    {{ text('republish.after_days', 'f.after_days', 'h.after_days', type='number') }}
-    {{ text('republish.max', 'f.max', 'h.max', type='number') }}
-  </section></div>
-
-  <div class="card"><header><h2 class="card-title">{{ t['sec.more'] }}</h2></header><section class="ka-grid">
-    {{ text('price_check.query', 'f.query', 'h.query') }}
-    {{ text('price_check.exclude', 'f.exclude', 'h.exclude') }}
-    <div class="field" role="group"><label for="f-attributes">{{ t['f.attributes'] }}</label>
-      <textarea class="textarea" id="f-attributes" name="attributes" rows="3">{{ vm.form.attributes }}</textarea><p>{{ t['h.attributes'] }}</p></div>
-  </section></div>
-</div>
-
-<div class="ka-stack ka-side">
-  <div class="card"><header><h2 class="card-title">{{ t['item.photos'] }}</h2><p class="card-description">{{ t['ph.drag'] }}</p></header><section class="ka-stack">
-    <div class="ka-photos" id="photos">{% for p in vm.photos %}
-      <figure class="ka-photo"{% if p.skipped %} data-skipped{% endif %}{% if p.cover %} data-cover{% endif %} data-full="{{ p.url }}" data-name="{{ p.name }}">
-        <img src="{{ p.thumb }}" alt="{{ p.name }}" loading="lazy" draggable="false">
-        <input type="hidden" name="photos.order" value="{{ p.name }}">
-        <input type="checkbox" name="photos.skip" value="{{ p.name }}" hidden{% if p.skipped %} checked{% endif %}>
-        <span class="badge ka-cover" data-variant="info">{{ t['ph.cover'] }}</span>
-        <span class="badge ka-off" data-variant="muted">{{ t['ph.skipped'] }}</span>
-      </figure>{% endfor %}
-    </div>
-  </section>
-  <footer class="ka-photo-footer">
-      <button type="button" class="btn ka-photobtn" data-variant="outline" data-size="sm" id="cam-open" title="{{ t['cam.open'] }}" aria-label="{{ t['cam.open'] }}">
-        <svg data-icon-lu="camera" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>
-      </button>
-      <label class="btn ka-photobtn" data-variant="outline" data-size="sm" title="{{ t['item.upload'] }}" aria-label="{{ t['item.upload'] }}">
-        <svg data-icon-lu="plus" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-        <input type="file" name="files" accept="image/*" multiple form="f-upload" hidden onchange="this.form.submit()">
-      </label>
-  </footer></div>
-
-  <div class="card ka-pricecard"><header><h2 class="card-title">{{ t['sec.pricing'] }}</h2></header><section class="ka-stack">
-    {% for name, label, hint, cls in [('pricing.start', 'f.start', 'h.start', 'ka-money-main'), ('pricing.reduce_to', 'f.reduce_to', 'h.reduce_to', ''), ('pricing.min_sale', 'f.min_sale', 'h.min_sale', '')] %}
-    <div class="field ka-money {{ cls }}" role="group"><label for="f-{{ name }}">{{ t[label] }}</label>
-      <div class="ka-money-box"><input class="input" type="number" step="any" id="f-{{ name }}" name="{{ name }}" value="{{ vm.form[name] }}" placeholder="{{ vm.placeholders.get(name, '') }}"><span aria-hidden="true">€</span></div>
-      <p>{{ t[hint] }}</p></div>
-    {% endfor %}
+  <div class="card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">
     <div class="field" role="group"><label>{{ t['f.refprices'] }}</label>
       <div class="ka-refprices">
         <span></span><span></span><span class="ka-muted ka-facts-head">{{ t['f.facts.show'] }}</span>
@@ -258,17 +254,7 @@
         {% endfor %}
       </div>
       <p>{{ t['h.refprices'] }}</p></div>
-    {{ tri('shipping.enabled', 'f.shipping', 'h.shipping') }}
-    <div class="field" role="group"><label>{{ t['f.packages'] }} {{ dflt('shipping.options') }}</label>
-      {%- for size, opts in shipping_sizes.items() %}
-      <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
-        {%- for o in opts %} <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
-      {%- endfor %}
-      <p>{{ t['h.packages'] }}</p></div>
-    {{ tri('sell_directly', 'f.sell_directly', 'h.sell_directly') }}
-  </section></div>
-
-  <div class="card" id="market-card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">
+    <div class="ka-stack" id="market-card">
     {% if vm.market %}
     <table class="table">
       <thead><tr><th>{{ t['m.when'] }}</th><th class="text-end">min</th><th class="text-end">median</th><th class="text-end">max</th></tr></thead>
@@ -289,7 +275,38 @@
       <span class="ka-muted">{{ t['m.with_ai'] if ai_ready else t['m.without_ai'] }}</span>
     </div>
     <p id="market-msg" role="status"></p>
+    </div>
   </section></div>
+
+  {% set own_more = [] %}
+  {% if vm.form['availability.from'] or vm.form['availability.until'] %}{% set _ = own_more.append(t['sec.availability']) %}{% endif %}
+  {% if vm.form['location.zipcode'] or vm.form['location.city'] %}{% set _ = own_more.append(t['sec.place']) %}{% endif %}
+  {% if 'republish.enabled' not in vm.follows or vm.form['republish.after_days'] or vm.form['republish.max'] %}{% set _ = own_more.append(t['sec.republish']) %}{% endif %}
+  {% if vm.form['price_check.query'] or vm.form['price_check.exclude'] or vm.form.attributes %}{% set _ = own_more.append(t['sec.more']) %}{% endif %}
+  <details class="card ka-fold ka-more" id="more-fold">
+    <summary><span>{{ t['sec.further'] }}</span><span class="ka-muted">{{ (t['more.own'] ~ ' ' ~ own_more|join(', ')) if own_more else t['more.none'] }}</span></summary>
+    <section class="ka-stack">
+      <h3 class="ka-subhead">{{ t['sec.availability'] }}</h3><div class="ka-grid">
+    {{ text('availability.from', 'f.from', 'h.from', type='date') }}
+    {{ text('availability.until', 'f.until', 'h.until', type='date') }}
+      </div>
+      <h3 class="ka-subhead">{{ t['sec.place'] }}</h3><p class="ka-muted">{{ t['h.place'] }}</p><div class="ka-grid">
+    {{ text('location.zipcode', 'f.zipcode') }}
+    {{ text('location.city', 'f.city') }}
+      </div>
+      <h3 class="ka-subhead">{{ t['sec.republish'] }}</h3><p class="ka-muted">{{ t['h.republish'] }}</p><div class="ka-grid">
+    {{ tri('republish.enabled', 'f.republish') }}
+    {{ text('republish.after_days', 'f.after_days', 'h.after_days', type='number') }}
+    {{ text('republish.max', 'f.max', 'h.max', type='number') }}
+      </div>
+      <h3 class="ka-subhead">{{ t['sec.more'] }}</h3><div class="ka-stack">
+    {{ text('price_check.query', 'f.query', 'h.query') }}
+    {{ text('price_check.exclude', 'f.exclude', 'h.exclude') }}
+    <div class="field" role="group"><label for="f-attributes">{{ t['f.attributes'] }}</label>
+      <textarea class="textarea" id="f-attributes" name="attributes" rows="3">{{ vm.form.attributes }}</textarea><p>{{ t['h.attributes'] }}</p></div>
+      </div>
+    </section>
+  </details>
 </div>
 </form>
 

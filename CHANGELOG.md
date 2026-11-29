@@ -26,6 +26,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Item editor reordered: the ad on the left in its own order (photos, title, text, key data, standard texts,
+  category, seller), selling on the right: state with the next price step, price (with the price plan folded
+  into a one-line summary), shipping and buying, market (reference prices, checks, AI take-over). Availability,
+  place, republish, price search and category fields are folded under "Further settings", which says whether
+  anything differs from the usual.
+- Help texts under fields sit behind an ⓘ next to the label (editor and settings); without JavaScript they stay
+  visible.
 - Settings: sections listed on the left (item defaults, texts, sellers, general, AI). All item defaults stand
   in one place, grouped like the editor: price, shipping and buying (incl. buy directly), ad text (seller,
   standard texts, key data in text), after expiry, price check.

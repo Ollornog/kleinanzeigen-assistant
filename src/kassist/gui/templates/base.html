@@ -1,16 +1,17 @@
 <!doctype html>
-<html lang="{{ lang }}" data-confirm-title="{{ t['dlg.title'] }}" data-confirm-ok="{{ t['dlg.ok'] }}" data-confirm-cancel="{{ t['del.cancel'] }}">
+<html lang="{{ lang }}" data-hint-label="{{ t['hint.show'] }}" data-confirm-title="{{ t['dlg.title'] }}" data-confirm-ok="{{ t['dlg.ok'] }}" data-confirm-cancel="{{ t['del.cancel'] }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ t['app'] }}{% endblock %} · kassist</title>
-<script>if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');</script>
+<script>if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark'); document.documentElement.classList.add('js');</script>
 <link rel="stylesheet" href="/static/c22/css/c22.css?v={{ v }}">
 <link rel="stylesheet" href="/static/app.css?v={{ v }}">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <script src="/static/c22/js/basecoat.all.min.js?v={{ v }}" defer></script>
 <script src="/static/c22/js/icons.js?v={{ v }}" defer></script>
 <script src="/static/c22/js/c22.js?v={{ v }}" defer></script>
+<script src="/static/hints.js?v={{ v }}" defer></script>
 </head>
 <body>
 <div class="ka-shell">

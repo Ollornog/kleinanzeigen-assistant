@@ -103,11 +103,24 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
         "changed": engine.changed_fields(listing, state) if listing else [],
         "title": raw.get("title") or "",
         "follows": inherit.follows(raw, defaults), "default_form": default_form(defaults),
+        "stand": stand(state, listing, raw, cat),
         "state": state, "status": state.status, "variant": STATE_VARIANT.get(state.status, "outline"),
         "live": state.status in LIVE,
         "market": raw.get("market") or [],
         "next": "; ".join(f"{a.kind} {a.price} €" for a in actions),
     }
+
+
+def stand(state: ItemState, listing: catalog.Listing | None, raw: dict[str, Any], cat: catalog.Catalog) -> dict[str, Any]:
+    """The item's state in one line: online since, current price, the next planned price step."""
+    online = state.status in ("online", "reserved") and state.published_on
+    out: dict[str, Any] = {"since": state.published_on if online else None, "price": state.price if online else None,
+                           "next": None}
+    if online and listing is not None:
+        today = date.today()
+        steps = price_plan(listing.schedule, state.schedule_origin or state.published_on)
+        out["next"] = next((s for s in steps[1:] if s["day"] > today), None)
+    return out
 
 
 def default_form(defaults: dict[str, Any]) -> dict[str, Any]:

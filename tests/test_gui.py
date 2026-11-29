@@ -716,19 +716,32 @@ def test_function_bought_used_round_trip_and_show_defaults_from_settings(gui):
     assert 'name="facts.condition.show" data-fact-show data-order="0" aria-label="im Text" checked' not in page
 
 
-def test_price_card_on_the_right_with_main_prices_and_reference_prices(gui):
+def test_editor_ad_left_selling_right_rare_settings_folded(gui):
     c, *_ = gui
     page = c.get("/items/Helm", headers=DE).text
-    card = page.split('class="card ka-pricecard"', 1)[1].split('<div class="card">', 1)[0]
-    for name in ("pricing.start", "pricing.reduce_to", "pricing.min_sale", "facts.purchase_price", "facts.market_new",
-                 "facts.market_used", "shipping.enabled", "shipping.options"):
-        assert f'name="{name}"' in card, name                                  # all prices in one card
-    assert 'class="field ka-money ka-money-main"' in card and "Vergleichspreise" in card
-    assert page.index('ka-pricecard') < page.index("Markt (letzte Suchen)")   # above the market
-    facts = page.split('id="facts"', 1)[1].split("</div>\n      <p>", 1)[0]
-    assert "facts.purchase_price" not in facts                                 # no longer among the key data
-    plan = page.split(">Preisplan</h2>", 1)[1].split("</section>", 1)[0]
-    assert "pricing.schedule.hold_days" in plan and 'name="pricing.start"' not in plan
+    main = page.split('class="ka-stack ka-main-col"', 1)[1].split('class="ka-stack ka-side"', 1)[0]
+    side = page.split('class="ka-stack ka-side"', 1)[1].split("</form>", 1)[0]
+    for name in ('id="photos"', 'name="title"', 'name="description"', 'id="facts"', 'name="texts"', 'name="category"', 'name="seller"'):
+        assert name in main, name                                                    # the ad, in its order
+    assert main.index('id="photos"') < main.index('name="title"') < main.index('id="facts"') < main.index('name="category"')
+    assert 'name="pricing.start"' not in main
+    price = side.split('class="card ka-pricecard"', 1)[1].split('<div class="card">', 1)[0]
+    for name in ("pricing.start", "pricing.reduce_to", "pricing.min_sale", "pricing.type", "pricing.schedule.hold_days"):
+        assert f'name="{name}"' in price, name                                     # everything about the price
+    assert 'class="field ka-money ka-money-main"' in price
+    plan = price.split('<details class="ka-fold" id="plan-fold">', 1)[1].split("</details>", 1)[0]
+    assert "pricing.schedule.every_days" in plan and "Schritte ab" in plan.split("</summary>", 1)[0]
+    ship = side.split(">Versand und Kaufen</h2>", 1)[1].split("</section>", 1)[0]
+    assert all(f'name="{n}"' in ship for n in ("shipping.enabled", "shipping.options", "sell_directly"))
+    market = side.split(">Markt (letzte Suchen)</h2>", 1)[1].split('<details class="card ka-fold ka-more"', 1)[0]
+    assert 'name="facts.purchase_price"' in market and 'id="market-card"' in market
+    assert market.index('name="facts.market_used"') < market.index('id="market-card"')   # typed prices outside the reloaded part
+    more = side.split('id="more-fold"', 1)[1].split("</details>", 1)[0]
+    for name in ("availability.from", "location.zipcode", "republish.enabled", "price_check.query", "attributes"):
+        assert f'name="{name}"' in more, name
+    assert "alles wie üblich" in more.split("</summary>", 1)[0] and "<details" in page and " open" not in page.split('id="more-fold"', 1)[0][-40:]
+    assert "Noch nicht bei Kleinanzeigen." in side.split('class="card ka-stand"', 1)[1].split("</section>", 1)[0]
+    assert side.index("ka-stand") < side.index("ka-pricecard") < side.index("Versand und Kaufen") < side.index("Markt (letzte")
 
 
 def test_publish_or_send_button_saves_the_form_first(gui, monkeypatch):
@@ -1015,3 +1028,34 @@ def test_settings_sections_and_new_defaults(gui):
     c.post("/settings", data=base)                                                    # emptied: gone again
     assert "reduce_to_percent" not in settings.raw["listing_defaults"]["pricing"]
     assert "price_check" not in settings.raw["listing_defaults"]
+
+
+def test_stand_card_says_since_when_and_the_next_price_step(gui):
+    from datetime import date, timedelta
+    from kassist.state import ItemState
+    c, settings, src, _ = gui
+    store = Store(settings.db_path)
+    store.save_item(ItemState("Helm", status="online", ad_id=7, price=100, published_on=date.today() - timedelta(days=2)))
+    store.close()
+    card = c.get("/items/Helm", headers=DE).text.split('class="card ka-stand"', 1)[1].split("</section>", 1)[0]
+    since = (date.today() - timedelta(days=2)).strftime("%d.%m.")
+    step = (date.today() + timedelta(days=12)).strftime("%d.%m.")                  # 14 days hold, then the first step
+    assert f"online seit {since}" in card and "· 100 €" in card
+    assert "Nächster Schritt:" in card and f"am {step}" in card
+    store = Store(settings.db_path)
+    store.save_item(ItemState("Helm", status="expired", ad_id=7, price=100, published_on=date.today() - timedelta(days=70)))
+    store.close()
+    card = c.get("/items/Helm", headers=DE).text.split('class="card ka-stand"', 1)[1].split("</section>", 1)[0]
+    assert "abgelaufen" in card and "seit" not in card and "Nächster Schritt" not in card   # gone: no "since", no step
+
+
+def test_help_texts_sit_behind_an_info_button(gui):
+    c, *_ = gui
+    page = c.get("/items/Helm", headers=DE).text
+    assert '<script src="/static/hints.js' in page and "classList.add('js')" in page and 'data-hint-label="Hilfe anzeigen"' in page
+    assert "<p>Max. 65 Zeichen" in page or "<p>" in page.split('id="f-title"', 1)[1][:300]   # the text stays in the page
+    css = c.get("/static/app.css").text
+    assert "html.js .ka-content .field > p { display: none; }" in css and ".field.ka-hint-open > p { display: block; }" in css
+    js = c.get("/static/hints.js").text
+    assert "document.querySelectorAll('.ka-content .field > p')" in js and "field.classList.toggle('ka-hint-open')" in js
+    assert 'data-hint-label="Hilfe anzeigen"' in c.get("/settings", headers=DE).text

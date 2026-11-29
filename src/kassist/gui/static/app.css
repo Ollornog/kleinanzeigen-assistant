@@ -56,7 +56,7 @@ body { margin: 0; background: var(--background); color: var(--foreground); overf
 .ka-grow { flex: 1; }
 .ka-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); align-items: start; }
 .ka-grid > .field > label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ka-cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem); align-items: start; }
+.ka-cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.9fr) minmax(23rem, 1fr); align-items: start; }
 .ka-stack { display: flex; flex-direction: column; gap: 1rem; }
 .ka-btns { display: grid; gap: .5rem; grid-template-columns: 1fr 1fr; }
 .ka-btns .btn { width: 100%; }
@@ -153,7 +153,7 @@ form.ka-inline { display: inline; }
 
 @media (max-width: 60rem) {
   .ka-cols { grid-template-columns: 1fr; }
-  .ka-side { order: -1; }
+  .ka-side { order: 0; }
 }
 @media (max-width: 48rem) {
   .ka-shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
@@ -208,3 +208,27 @@ form.ka-inline { display: inline; }
 .ka-settabs > [role=tablist] [role=tab][aria-selected=true] { font-weight: 600; }
 .ka-settabs > .ka-panel { padding-top: 0; }
 @media (max-width: 720px) { .ka-settabs { grid-template-columns: 1fr; } .ka-settabs > [role=tablist] { flex-direction: row; flex-wrap: wrap; position: static; } }
+/* editor: the ad on the left, selling on the right; rare settings folded with a one-line summary */
+.ka-fold > summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; cursor: pointer; list-style: none; }
+.ka-fold > summary::-webkit-details-marker { display: none; }
+.ka-fold > summary > span:first-child { font-weight: 600; }
+.ka-fold > summary > span:first-child::before { content: "▸"; display: inline-block; width: 1rem; color: var(--muted-foreground); transition: transform .15s; }
+.ka-fold[open] > summary > span:first-child::before { transform: rotate(90deg); }
+.ka-pricecard .ka-fold { border-top: 1px solid var(--border); padding-top: .75rem; }
+.ka-pricecard .ka-fold > div { padding-top: .75rem; }
+details.card.ka-more > summary { padding: 1rem 1.5rem; }
+details.card.ka-more > section { padding: 0 1.5rem 1.25rem; }
+.ka-subhead { font-size: .9rem; font-weight: 600; margin: .5rem 0 0; }
+.ka-stand p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .ka-fold > summary > span:first-child::before { transition: none; } }
+/* help texts behind ⓘ (hints.js); without JavaScript they stay visible */
+html.js .ka-content .field > p { display: none; }
+html.js .ka-content .field.ka-hint-open > p { display: block; }
+.ka-info { border: 0; background: none; padding: 0 .15rem; font-size: .85rem; line-height: 1; color: var(--muted-foreground); cursor: pointer;
+  text-transform: none; letter-spacing: 0; vertical-align: middle; }
+.ka-info:hover, .field.ka-hint-open .ka-info { color: var(--foreground); }
+.ka-info:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; border-radius: 3px; }
+details.card.ka-more > summary > span:first-child::before { content: none; }   /* the card brings its own chevron */
+.ka-refprices { min-width: 0; grid-template-columns: max-content minmax(0, 1fr) max-content; }
+.ka-refprices > .ka-bar { flex-wrap: wrap; min-width: 0; }
+.ka-refprices > .ka-bar > .input { flex: 1 1 5rem; min-width: 4.5rem; }
