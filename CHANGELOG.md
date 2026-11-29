@@ -26,6 +26,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Item editor polish: all photo tiles one size (the cover keeps its badge), "Add" and "Camera" are tiles at the
+  end of the grid; one type scale (card heading, field label, value) instead of uppercase labels and bold
+  prices; every control as wide as its column; shipping packages as a grid (size as a small heading, two
+  packages per line, faded while shipping is off); reference prices laid out like the price fields with "in the
+  text" beside them and the take buttons below; the state card is a list (status, price now, next step) and
+  also says which changes are not sent yet, instead of a banner above the page; the main action is a normal
+  one-line button.
 - Item header: the main action (publish / send changes / sync …) with pause or resume beside it; sold,
   delete on Kleinanzeigen, archive and trash moved into a "More" menu (Kleinanzeigen above the line, local
   below). A save bar with "Save" and "Discard" appears while edits are unsaved; the separate save button and

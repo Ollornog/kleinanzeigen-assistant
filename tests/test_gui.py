@@ -223,13 +223,13 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     c, settings, src, _ = gui
     page = c.get("/items/Helm", headers=DE).text
     assert 'class="ka-actions-grid"' in page and "Speichern" in page and "data-approve" not in page   # no approve toggle
-    assert "Anzeige<br>aufgeben</span></button>" in page
-    assert "data-confirm" not in page.split('class="btn ka-bigbtn ka-state"', 1)[1].split(">", 1)[0]   # no extra question
+    assert "Anzeige aufgeben</span></button>" in page
+    assert "data-confirm" not in page.split('class="btn ka-state"', 1)[1].split(">", 1)[0]   # no extra question
     head = page.split('class="ka-actions-grid"', 1)[1].split("</header>", 1)[0]
     menu = head.split('id="more-menu"', 1)[1].split("</details>", 1)[0]
     visible = head.replace(menu, "")
     assert visible.count('data-size="icon"') == 1 and 'form="f-reserve"' in visible     # pause beside the main action
-    assert "Anzeige<br>aufgeben</span></button>" in visible and visible.index("more-menu") < visible.index("ka-state")
+    assert "Anzeige aufgeben</span></button>" in visible and visible.index("more-menu") < visible.index("ka-state")
     for form in ('data-open="sold-dialog"', 'form="f-withdraw"', 'form="f-archive"', 'form="f-trash"'):
         assert form in menu, form                                                    # the rest under "More"
     assert menu.index("f-withdraw") < menu.index("<hr>") < menu.index("f-archive")   # Kleinanzeigen above, local below
@@ -243,7 +243,7 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     c.post("/items/Helm", data={"approved": "on", "title": "Shark Helm Größe S", "description": "x",
                                 "pricing.start": "100", "category": "Auto, Rad & Boot > Motorradteile & Zubehör"})
     page = c.get("/items/Helm", headers=DE).text
-    assert "Anzeige<br>aufgeben</span></button>" in page
+    assert "Anzeige aufgeben</span></button>" in page
     assert 'data-confirm="Anzeige jetzt' not in page                                    # approved (yaml): no extra question
     assert 'data-icon-lu="trash"' in page and 'data-icon-lu="archive"' in page
 
@@ -342,12 +342,14 @@ def test_staged_changes_banner_and_approve_button(gui):
                               approved_hash="old", published_snapshot='{"title": "Alter Titel"}'))
     store.close()
     page = c.get("/items/Helm", headers=DE).text
-    assert "noch nicht übertragen" in page and "Geändert: Titel" in page and "Änderungen<br>übertragen</span></button>" in page
+    card = page.split('class="card ka-stand"', 1)[1].split("</section>", 1)[0]          # in the state card, no banner
+    assert "<dt>Geändert</dt>" in card and "<dd class=\"ka-staged\" data-variant=\"pending\">Titel, " in card and "<small>noch nicht übertragen" in card and 'class="alert"' not in page
+    assert "Änderungen übertragen</span></button>" in page
     store = Store(settings.db_path)                       # approved but not sent yet (e.g. the send failed)
     engine.approve_changes(settings, store, "Helm")
     store.close()
     page = c.get("/items/Helm", headers=DE).text
-    assert "sie gehen mit dem nächsten Sync raus" in page
+    assert "geht mit dem nächsten Sync raus" in page
 
 
 from kassist.state import ItemState  # noqa: E402
@@ -589,7 +591,7 @@ def test_median_button_from_the_last_price_check(gui):
     c, settings, src, _ = gui
     catalog.write_market(src / "Helm", {"date": "2026-11-22", "median": 85, "min": 50, "max": 120})
     page = c.get("/items/Helm", headers=DE).text
-    assert 'data-take=\'{"f-market_used": 85}\'' in page and "KI " not in page.split('id="median-take"')[1].split("</span>")[0]
+    assert 'data-take=\'{"f-market_used": 85}\'' in page and "KI " not in page.split('id="median-take"')[1].split("</div>")[0]
 
 
 def test_ai_figures_can_be_taken_over(gui):
@@ -598,9 +600,9 @@ def test_ai_figures_can_be_taken_over(gui):
         "comparable": 3, "median": 80, "new_price": 249, "new_price_note": "UVP 2021",
         "suggestion": {"start": 99, "reduce_to": 89, "min_sale": 80}}})
     page = c.get("/items/Helm", headers=DE).text
-    median = page.split('id="median-take"')[1].split("</span>")[0]
+    median = page.split('id="median-take"')[1].split("</div>")[0]
     assert 'data-take=\'{"f-market_used": 85}\'' in median and 'data-take=\'{"f-market_used": 80}\'' in median
-    assert 'data-take=\'{"f-market_new": 249}\'' in page.split('id="new-take"')[1].split("</span>")[0]
+    assert 'data-take=\'{"f-market_new": 249}\'' in page.split('id="new-take"')[1].split("</div>")[0]
     assert ('data-take=\'{"f-pricing.min_sale": 80, "f-pricing.reduce_to": 89, "f-pricing.start": 99}\'' in
             page.split('id="market-card"')[1])                                    # the suggestion in one click
     assert "Neupreis (KI-Schätzung):</b> 249 € (UVP 2021)" in page
@@ -678,7 +680,7 @@ def test_portal_button_replaces_itself_by_state(gui):
     store.close()
     page = c.get("/items/Helm", headers=DE).text                                # play replaces pause
     assert 'aria-label="Fortsetzen"' in page and 'aria-label="Reservieren"' not in page
-    assert "disabled" not in sold_btn(page) and 'class="btn ka-bigbtn ka-state"' in page
+    assert "disabled" not in sold_btn(page) and 'class="btn ka-state"' in page
 
 
 def test_open_window_reloads_after_a_restart_but_not_over_unsaved_edits(gui):
@@ -725,7 +727,7 @@ def test_function_bought_used_round_trip_and_show_defaults_from_settings(gui):
     page = c.get("/items/Neu", headers=DE).text            # no listing yet: nothing to tick
     (src / "Neu" / "listing.yaml").write_text("title: KVM\ndescription: x\npricing: {start: 40}\n", encoding="utf-8")
     page = c.get("/items/Neu", headers=DE).text
-    assert 'name="facts.market_new.show" data-fact-show data-order="4" aria-label="im Text" checked' in page
+    assert 'name="facts.market_new.show" data-fact-show data-order="4" checked> im Text</label>' in page
     assert 'name="facts.condition.show" data-fact-show data-order="0" aria-label="im Text" checked' not in page
 
 
@@ -907,7 +909,7 @@ def test_price_check_action_and_reply_run_off_the_event_loop(gui, monkeypatch):
 def test_long_kleinanzeigen_actions_show_that_they_run(gui):
     c, *_ = gui
     page = c.get("/items/Helm", headers=DE).text
-    assert 'data-busy="Preise werden geprüft …"' in page and 'class="btn ka-bigbtn ka-state" data-busy="Läuft …"' in page
+    assert 'data-busy="Preise werden geprüft …"' in page and 'class="btn ka-state" data-busy="Läuft …"' in page
     for form in ("f-reserve", "f-withdraw", "f-archive", "f-trash"):
         assert f'form="{form}" data-guard data-busy' in page, form
     js = c.get("/static/item.js").text
@@ -1053,13 +1055,15 @@ def test_stand_card_says_since_when_and_the_next_price_step(gui):
     card = c.get("/items/Helm", headers=DE).text.split('class="card ka-stand"', 1)[1].split("</section>", 1)[0]
     since = (date.today() - timedelta(days=2)).strftime("%d.%m.")
     step = (date.today() + timedelta(days=12)).strftime("%d.%m.")                  # 14 days hold, then the first step
-    assert f"online seit {since}" in card and "· 100 €" in card
-    assert "Nächster Schritt:" in card and f"am {step}" in card
+    assert f"<dd>online seit {since}</dd>" in card and "<dt>Preis jetzt</dt><dd class=\"ka-num\">100 €</dd>" in card
+    assert "<dt>Nächster Schritt</dt>" in card and f"€ am {step}</dd>" in card
+    assert "Noch nicht bei Kleinanzeigen" not in card
     store = Store(settings.db_path)
     store.save_item(ItemState("Helm", status="expired", ad_id=7, price=100, published_on=date.today() - timedelta(days=70)))
     store.close()
     card = c.get("/items/Helm", headers=DE).text.split('class="card ka-stand"', 1)[1].split("</section>", 1)[0]
     assert "abgelaufen" in card and "seit" not in card and "Nächster Schritt" not in card   # gone: no "since", no step
+    assert "Noch nicht bei Kleinanzeigen" not in card                                       # it was online before
 
 
 def test_help_texts_sit_behind_an_info_button(gui):
@@ -1072,3 +1076,17 @@ def test_help_texts_sit_behind_an_info_button(gui):
     js = c.get("/static/hints.js").text
     assert "document.querySelectorAll('.ka-content .field > p')" in js and "field.classList.toggle('ka-hint-open')" in js
     assert 'data-hint-label="Hilfe anzeigen"' in c.get("/settings", headers=DE).text
+
+
+def test_editor_layout_tiles_packages_and_reference_prices(gui):
+    c, *_ = gui
+    page = c.get("/items/Helm", headers=DE).text
+    grid = page.split('id="photos"', 1)[1].split("</section>", 1)[0]
+    assert grid.index('class="ka-photo"') < grid.index('class="ka-addphoto"') < grid.index('id="cam-open"')   # add tiles last, in the grid
+    assert "ka-photo-footer" not in page and grid.count('class="ka-addphoto"') == 2
+    packs = page.split('class="ka-packages"', 1)[1].split("</div>", 1)[0]
+    assert packs.count('class="ka-packsize"') == 3 and packs.index("ka-packsize") < packs.index('name="shipping.options"')
+    refs = page.split('class="ka-refprices"', 1)[1].split('id="market-card"', 1)[0]
+    assert refs.count('class="ka-ref"') == 3 and refs.count('class="ka-money-box"') == 3 and refs.count('class="ka-intext"') == 3
+    head = page.split('class="ka-actions-grid"', 1)[1].split("</header>", 1)[0]
+    assert "ka-bigbtn" not in head and "<br>" not in head                                 # main action: one line, normal height

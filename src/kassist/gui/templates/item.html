@@ -32,8 +32,6 @@
 {% macro working(kind) %}{% if kind in busy %} data-spin disabled aria-busy="true"{% endif %}{% endmacro %}
 {% block banners %}
 {% if vm.error %}<div class="alert" data-variant="destructive" role="alert"><section>{{ vm.error }}</section></div>{% endif %}
-{% if vm.staged %}<div class="alert" data-variant="{{ 'warning' if vm.staged == 'pending' else 'info' }}" role="status">
-  <section>{{ t['stg.' ~ vm.staged] }}{% if vm.changed %} {{ t['stg.fields'] }}: {% for f in vm.changed %}{{ t['fld.' ~ f] }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</section></div>{% endif %}
 {% endblock %}
 {% block head %}
   <a class="btn ka-back" data-variant="outline" data-size="icon" href="/" aria-label="{{ t['item.back'] }}" title="{{ t['item.back'] }}">{{ icon('arrow-left') }}</a>
@@ -66,7 +64,7 @@
       </div>
     </details>
     {% if vm.has_listing %}
-      <button class="btn ka-bigbtn ka-state" data-busy="{{ t['busy.run'] }}"{{ working('run') }}{% if pa.form == 'f-run' %} form="listing-form" name="then" value="run"{% else %} form="{{ pa.form }}" data-guard{% endif %}{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{% if 'run' in busy %}{{ icon('loader-circle') }}<span>{{ t['busy.run'] }}</span>{% else %}{{ icon(pa.icon) }}<span>{% for w in t[pa.label].split(' ') %}{{ w }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>{% endif %}</button>
+      <button class="btn ka-state" data-busy="{{ t['busy.run'] }}"{{ working('run') }}{% if pa.form == 'f-run' %} form="listing-form" name="then" value="run"{% else %} form="{{ pa.form }}" data-guard{% endif %}{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{% if 'run' in busy %}{{ icon('loader-circle') }}<span>{{ t['busy.run'] }}</span>{% else %}{{ icon(pa.icon) }}<span>{{ t[pa.label] }}</span>{% endif %}</button>
     {% endif %}
   </div>
 {% endblock %}
@@ -127,17 +125,17 @@
         <span class="badge ka-cover" data-variant="info">{{ t['ph.cover'] }}</span>
         <span class="badge ka-off" data-variant="muted">{{ t['ph.skipped'] }}</span>
       </figure>{% endfor %}
-    </div>
-  </section>
-  <footer class="ka-photo-footer">
-      <button type="button" class="btn ka-photobtn" data-variant="outline" data-size="sm" id="cam-open" title="{{ t['cam.open'] }}" aria-label="{{ t['cam.open'] }}">
-        <svg data-icon-lu="camera" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>
-      </button>
-      <label class="btn ka-photobtn" data-variant="outline" data-size="sm" title="{{ t['item.upload'] }}" aria-label="{{ t['item.upload'] }}">
+      <label class="ka-addphoto" title="{{ t['item.upload'] }}">
         <svg data-icon-lu="plus" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <span>{{ t['ph.add'] }}</span>
         <input type="file" name="files" accept="image/*" multiple form="f-upload" hidden onchange="this.form.submit()">
       </label>
-  </footer></div>
+      <button type="button" class="ka-addphoto" id="cam-open" title="{{ t['cam.open'] }}">
+        <svg data-icon-lu="camera" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>
+        <span>{{ t['ph.camera'] }}</span>
+      </button>
+    </div>
+  </section></div>
 
   <div class="card"><header><h2 class="card-title">{{ t['sec.ad'] }}</h2></header><section class="ka-stack">
     <div class="field" role="group">
@@ -199,9 +197,17 @@
 </div>
 
 <div class="ka-stack ka-side">
-  <div class="card ka-stand"><header><h2 class="card-title">{{ t['sec.stand'] }}</h2></header><section class="ka-stack">
-    <p><b>{% if vm.stand.since %}{{ t['stand.since'].format(state=t['state.' ~ vm.status], day=vm.stand.since.strftime('%d.%m.')) }}{% else %}{{ t['state.' ~ vm.status] }}{% endif %}</b>{% if vm.stand.price %} · {{ vm.stand.price }} €{% endif %}</p>
-    <p class="ka-muted">{% if vm.stand.next %}{{ t['stand.next'].format(price=vm.stand.next.price, day=vm.stand.next.day.strftime('%d.%m.')) }}{% elif vm.stand.since %}{{ t['stand.no_next'] }}{% else %}{{ t['stand.not_online'] }}{% endif %}</p>
+  <div class="card ka-stand"><header><h2 class="card-title">{{ t['sec.stand'] }}</h2></header><section>
+    <dl class="ka-dl">
+      <dt>{{ t['stand.state'] }}</dt>
+      {% if vm.stand.since %}<dd>{{ t['stand.since'].format(state=t['state.' ~ vm.status], day=vm.stand.since.strftime('%d.%m.')) }}</dd>
+      {% else %}<dd>{{ t['state.' ~ vm.status] }}{% if not vm.state.ad_id %}<small>{{ t['stand.not_online'] }}</small>{% endif %}</dd>{% endif %}
+      {% if vm.stand.price %}<dt>{{ t['stand.price'] }}</dt><dd class="ka-num">{{ vm.stand.price }} €</dd>{% endif %}
+      {% if vm.stand.since %}<dt>{{ t['stand.step'] }}</dt>
+      <dd>{% if vm.stand.next %}{{ t['stand.step_at'].format(price=vm.stand.next.price, day=vm.stand.next.day.strftime('%d.%m.')) }}{% else %}<span class="ka-muted">{{ t['stand.no_next'] }}</span>{% endif %}</dd>{% endif %}
+      {% if vm.staged %}<dt>{{ t['stg.fields'] }}</dt>
+      <dd class="ka-staged" data-variant="{{ vm.staged }}">{% for f in vm.changed %}{{ t['fld.' ~ f] }}{% if not loop.last %}, {% endif %}{% endfor %}<small>{{ t['stg.' ~ vm.staged] }}</small></dd>{% endif %}
+    </dl>
   </section></div>
 
   <div class="card ka-pricecard"><header><h2 class="card-title">{{ t['sec.price'] }}</h2></header><section class="ka-stack">
@@ -236,11 +242,14 @@
 
   <div class="card"><header><h2 class="card-title">{{ t['sec.shipbuy'] }}</h2></header><section class="ka-stack">
     {{ tri('shipping.enabled', 'f.shipping', 'h.shipping') }}
-    <div class="field" role="group"><label>{{ t['f.packages'] }} {{ dflt('shipping.options') }}</label>
+    <div class="field ka-shipopts" role="group"><label>{{ t['f.packages'] }} {{ dflt('shipping.options') }}</label>
+      <div class="ka-packages">
       {%- for size, opts in shipping_sizes.items() %}
-      <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
-        {%- for o in opts %} <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>
+        <span class="ka-packsize">{{ t['ship.' ~ size] }}</span>
+        {%- for o in opts %}
+        <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}
       {%- endfor %}
+      </div>
       <p>{{ t['h.packages'] }}</p></div>
     {{ tri('sell_directly', 'f.sell_directly', 'h.sell_directly') }}
   </section></div>
@@ -248,16 +257,16 @@
   <div class="card"><header><h2 class="card-title">{{ t['sec.market'] }}</h2></header><section class="ka-stack">
     <div class="field" role="group"><label>{{ t['f.refprices'] }}</label>
       <div class="ka-refprices">
-        <span></span><span></span><span class="ka-muted ka-facts-head">{{ t['f.facts.show'] }}</span>
         {% for key, order in [('purchase_price', 3), ('market_new', 4), ('market_used', 5)] %}
-        <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
-        <div class="ka-bar ka-nowrap">
-          <input class="input" type="number" step="any" id="f-{{ key }}" name="facts.{{ key }}" value="{{ vm.form['facts.' ~ key] }}" data-fact-line="{{ t['line.' ~ key] }}">
-          {% if key == 'market_used' %}<span id="median-take" class="ka-bar ka-nowrap">{% if vm.last_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_used": vm.last_median}|tojson }}' title="{{ t['f.median.take'] }}">{{ vm.last_median }} €</button>{% endif %}
-            {%- if vm.ai_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_used": vm.ai_median}|tojson }}' title="{{ t['f.ai.take'] }}">{{ t['m.ai'] }} {{ vm.ai_median }} €</button>{% endif %}</span>{% endif %}
-          {%- if key == 'market_new' %}<span id="new-take">{% if vm.ai_new_price %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_new": vm.ai_new_price}|tojson }}' title="{{ t['f.ai.take'] }} – {{ vm.ai_new_note or t['m.new_price.hint'] }}">{{ t['m.ai'] }} {{ vm.ai_new_price }} €</button>{% endif %}</span>{% endif %}
+        <div class="ka-ref">
+          <label for="f-{{ key }}">{{ t['f.' ~ key] }}</label>
+          <div class="ka-money-box"><input class="input" type="number" step="any" id="f-{{ key }}" name="facts.{{ key }}" value="{{ vm.form['facts.' ~ key] }}" data-fact-line="{{ t['line.' ~ key] }}"><span aria-hidden="true">€</span></div>
+          <label class="ka-intext"><input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show data-order="{{ order }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}> {{ t['f.facts.show'] }}</label>
+          {% if key == 'market_used' %}<div id="median-take" class="ka-takes">{% if vm.last_median or vm.ai_median %}<span class="ka-muted">{{ t['m.take'] }}:</span>{% endif %}
+            {%- if vm.last_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_used": vm.last_median}|tojson }}' title="{{ t['f.median.take'] }}">{{ vm.last_median }} €</button>{% endif %}
+            {%- if vm.ai_median %}<button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_used": vm.ai_median}|tojson }}' title="{{ t['f.ai.take'] }}">{{ t['m.ai'] }} {{ vm.ai_median }} €</button>{% endif %}</div>{% endif %}
+          {%- if key == 'market_new' %}<div id="new-take" class="ka-takes">{% if vm.ai_new_price %}<span class="ka-muted">{{ t['m.take'] }}:</span><button type="button" class="btn" data-variant="outline" data-size="sm" data-take='{{ {"f-market_new": vm.ai_new_price}|tojson }}' title="{{ t['f.ai.take'] }} – {{ vm.ai_new_note or t['m.new_price.hint'] }}">{{ t['m.ai'] }} {{ vm.ai_new_price }} €</button>{% endif %}</div>{% endif %}
         </div>
-        <input class="input" type="checkbox" name="facts.{{ key }}.show" data-fact-show data-order="{{ order }}" aria-label="{{ t['f.facts.show'] }}"{% if vm.form['facts.' ~ key ~ '.show'] %} checked{% endif %}>
         {% endfor %}
       </div>
       <p>{{ t['h.refprices'] }}</p></div>

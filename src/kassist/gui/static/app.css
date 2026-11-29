@@ -36,12 +36,10 @@ body { margin: 0; background: var(--background); color: var(--foreground); overf
 .ka-banners:not(:has(.alert)) { display: none; }
 .ka-head .ka-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .ka-head .ka-title small { color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* two rows of three: save · approve · upload changes / pause · sold · delete */
 /* item actions: pause/resume, a "More" menu (sold, delete online, archive, trash), the one main action */
 .ka-actions-grid { display: flex; align-items: stretch; gap: .4rem; }
 .ka-actions-grid > .btn, .ka-actions-grid > .ka-menu > summary { align-self: center; }
-.ka-actions-grid .ka-state { min-width: 5.5rem; margin-left: .2rem; }
-.ka-actions-grid .ka-state svg { width: 1.6rem; height: 1.6rem; }
+.ka-actions-grid .ka-state { margin-left: .2rem; }   /* the one filled button; the others are outline, same height */
 .ka-actions-grid .btn { white-space: nowrap; }
 .ka-actions-grid .btn:disabled { opacity: .45; }
 .ka-menu { position: relative; align-self: center; }
@@ -89,17 +87,16 @@ body { margin: 0; background: var(--background); color: var(--foreground); overf
 form.ka-inline { display: inline; }
 .ka-plan ol { margin: .4rem 0 0; padding-left: 1.2rem; }
 
-/* clear levels: card heading > field label > content > hint */
+/* three levels only: card heading (600) > field label (500) > value and text (400); hints smaller and muted */
 .card > header { border-bottom: 1px solid var(--border); padding-bottom: .75rem; }
-.card > header .card-title { font-size: 1.05rem; font-weight: 600; }
-.field > label, .ka-labelrow label, .field > .ka-checks:first-child { font-size: .8rem; font-weight: 600; text-transform: uppercase;
-  letter-spacing: .04em; color: var(--muted-foreground); }
-.field > p { font-size: .78rem; }
+.card > header .card-title { font-size: 1rem; font-weight: 600; }
+.card > header .card-description { font-size: .8rem; }
+.field > label, .ka-labelrow label, .field > .ka-checks:first-child { font-size: .875rem; font-weight: 500; color: var(--foreground); }
+.field > p { font-size: .8rem; }
+.ka-side .select, .ka-main-col .field > .select { width: 100%; }   /* every control as wide as its column */
 .ka-blocks-preview { display: flex; flex-direction: column; gap: .5rem; }
 .ka-block-text { font-size: .875rem; white-space: pre-wrap; padding: .5rem .75rem; border-left: 3px solid var(--border);
   color: var(--muted-foreground); background: var(--muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-.ka-photo-footer { display: flex; gap: .4rem; justify-content: flex-start; }
-.ka-photobtn svg { width: 1rem; height: 1rem; }
 
 /* items list */
 .ka-filter { width: min(22rem, 45vw); }
@@ -110,7 +107,7 @@ form.ka-inline { display: inline; }
 .ka-sk { display: block; height: .9rem; width: 70%; }
 
 /* photos: compact grid, drag to sort, first = cover */
-.ka-photos { display: grid; gap: .4rem; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); touch-action: none; user-select: none; }
+.ka-photos { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); touch-action: none; user-select: none; }
 .ka-photo { position: relative; margin: 0; cursor: grab; }
 .ka-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); display: block; }
 .ka-photo[data-placeholder] img { opacity: 0; }
@@ -118,17 +115,18 @@ form.ka-inline { display: inline; }
 .ka-photo-ghost { position: fixed; z-index: 80; pointer-events: none; margin: 0; transform: scale(1.06); box-shadow: var(--shadow-lg);
   border-radius: var(--radius-sm); overflow: hidden; }
 .ka-photo-ghost img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ka-addphoto { aspect-ratio: 1; border: 2px dashed var(--border); border-radius: var(--radius-sm); display: flex; align-items: center;
-  justify-content: center; cursor: pointer; color: var(--muted-foreground); background: none; }
-.ka-addphoto:hover { border-color: var(--primary); color: var(--primary); }
-.ka-addphoto svg { width: 1.6rem; height: 1.6rem; }
+/* add and camera: tiles of the same size at the end of the grid */
+.ka-addphoto { aspect-ratio: 1; border: 1.5px dashed var(--border); border-radius: var(--radius-sm); display: flex; flex-direction: column;
+  gap: .3rem; align-items: center; justify-content: center; cursor: pointer; color: var(--muted-foreground); background: none; font: inherit;
+  font-size: .8rem; padding: .25rem; }
+.ka-addphoto:hover, .ka-addphoto:focus-visible { border-color: var(--primary); color: var(--primary); }
+.ka-addphoto svg { width: 1.4rem; height: 1.4rem; }
 .ka-cam-video { max-width: 100%; max-height: calc(94dvh - 14rem); border-radius: var(--radius-sm); background: #000; }
 .ka-photo .ka-cover, .ka-photo .ka-off { position: absolute; left: .2rem; bottom: .2rem; display: none; font-size: .65rem; }
 .ka-photo[data-cover] .ka-cover { display: inline-flex; }
 .ka-photo[data-skipped] .ka-off { display: inline-flex; }
 .ka-photo[data-skipped] img { opacity: .35; }
-.ka-photo[data-cover] { grid-column: span 2; grid-row: span 2; }
-.ka-photo[data-cover] img { outline: 2px solid var(--primary); outline-offset: 1px; height: 100%; }
+.ka-photo[data-cover] img { outline: 2px solid var(--primary); outline-offset: 1px; }   /* all tiles one size; the badge marks the cover */
 
 /* photo dialog: always inside the window, buttons reachable */
 .ka-photo-dialog > .ka-crop-box { width: min(96vw, 1100px); max-width: none; max-height: 94vh; max-height: 94dvh;
@@ -148,7 +146,7 @@ form.ka-inline { display: inline; }
 
 /* category picker */
 .ka-cat { position: relative; }
-.ka-cat-button { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; height: auto; min-height: 2.25rem; }
+.ka-cat-button { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; height: auto; min-height: 2.25rem; font-weight: 400; }
 .ka-cat-panel { position: fixed; z-index: 60; padding: .5rem; min-height: 12rem;
   background: var(--popover, var(--background)); border: 1px solid var(--border); border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: .5rem; }
@@ -188,21 +186,25 @@ form.ka-inline { display: inline; }
 .ka-nowrap { flex-wrap: nowrap; }
 .ka-facts .ka-bar { margin: 0; }
 .ka-facts select { width: 100%; }
-.ka-packages { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; }
-.ka-packages > .ka-muted { min-width: 4.5rem; }
+/* packages: the size as a small heading, then two packages per line, always aligned */
+.ka-packages { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem 1rem; }
+.ka-packages > label { display: flex; gap: .45rem; align-items: center; font-size: .875rem; }
+.ka-packsize { grid-column: 1 / -1; font-size: .8rem; color: var(--muted-foreground); margin-top: .4rem; }
+.ka-packsize:first-child { margin-top: 0; }
+.card:has(select[name="shipping.enabled"] option[value="false"]:checked) .ka-shipopts { opacity: .5; }   /* no shipping: packages wait */
 .ka-wide { grid-column: 1 / -1; }
 /* price card: the three prices that matter stand out, reference prices below in a compact grid */
 .ka-money-box { position: relative; }
 .ka-money-box .input { padding-right: 2rem; font-variant-numeric: tabular-nums; }
 .ka-money-box > span { position: absolute; right: .75rem; top: 50%; transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none; }
-.ka-money-main .ka-money-box .input { height: 3rem; font-size: 1.5rem; font-weight: 600; }
-.ka-money .ka-money-box .input { font-weight: 600; }
-.ka-refprices { display: grid; grid-template-columns: max-content 1fr max-content; gap: .4rem .6rem; align-items: center; }
-.ka-refprices > label { font-size: .85rem; }
-.ka-refprices .input[type=number] { width: 100%; min-width: 0; }
-/* packages in the narrow price card: size, then two packages per line, aligned */
-.ka-pricecard .ka-packages { display: grid; grid-template-columns: 4.5rem 1fr 1fr; gap: .35rem .5rem; }
-.ka-pricecard .ka-packages > label:nth-of-type(2n+1) { grid-column-start: 2; }
+/* reference prices: like the price fields (label, € field), "in the text" beside it, take buttons below */
+.ka-refprices { display: flex; flex-direction: column; gap: .8rem; }
+.ka-ref { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .75rem; align-items: center; }
+.ka-ref > label:first-child { grid-column: 1 / -1; font-size: .875rem; color: var(--muted-foreground); }
+.ka-intext { display: inline-flex; gap: .35rem; align-items: center; font-size: .8rem; color: var(--muted-foreground); white-space: nowrap; }
+.ka-takes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; font-size: .8rem; }
+.ka-takes:not(:has(button)) { display: none; }
+.ka-num { font-variant-numeric: tabular-nums; }
 #market-card[aria-busy="true"] :is(table, p) { opacity: .45; transition: opacity .2s; }   /* price check running */
 #market-msg:empty { display: none; }
 #market-msg[data-variant="destructive"] { color: var(--destructive); }
@@ -235,7 +237,11 @@ form.ka-inline { display: inline; }
 details.card.ka-more > summary { padding: 1rem 1.5rem; }
 details.card.ka-more > section { padding: 0 1.5rem 1.25rem; }
 .ka-subhead { font-size: .9rem; font-weight: 600; margin: .5rem 0 0; }
-.ka-stand p { margin: 0; }
+/* state card: a description list, label left (muted), value right */
+.ka-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1rem; margin: 0; font-size: .875rem; }
+.ka-dl dt { color: var(--muted-foreground); }
+.ka-dl dd { margin: 0; }
+.ka-dl dd small { display: block; color: var(--muted-foreground); font-size: .8rem; margin-top: .1rem; }
 @media (prefers-reduced-motion: reduce) { .ka-fold > summary > span:first-child::before { transition: none; } }
 /* help texts behind ⓘ (hints.js); without JavaScript they stay visible */
 html.js .ka-content .field > p { display: none; }
@@ -245,6 +251,3 @@ html.js .ka-content .field.ka-hint-open > p { display: block; }
 .ka-info:hover, .field.ka-hint-open .ka-info { color: var(--foreground); }
 .ka-info:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; border-radius: 3px; }
 details.card.ka-more > summary > span:first-child::before { content: none; }   /* the card brings its own chevron */
-.ka-refprices { min-width: 0; grid-template-columns: max-content minmax(0, 1fr) max-content; }
-.ka-refprices > .ka-bar { flex-wrap: wrap; min-width: 0; }
-.ka-refprices > .ka-bar > .input { flex: 1 1 5rem; min-width: 4.5rem; }
