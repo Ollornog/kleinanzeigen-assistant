@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Sidebar shows where a sync stands: "checking Kleinanzeigen …", "2 of 9: KVM Switch", or "1 of 9 done ·
+  pause until 04:11:20 · next: KVM Switch".
+
 - Overview: online ads with changes not sent yet are marked "changed, not online" and can be ticked;
   "Send changes" approves the ticked ones and starts the sync (which sends them with its pauses and limits).
 - Buttons answer a click: they give a little under the pointer; "take" shows "✓ taken" and the fields it
@@ -30,6 +33,8 @@ All notable changes to this project are documented here. The format follows
   Setting `browser.close_with_window` (on by default).
 
 ### Changed
+
+- Pause between two actions of a run: 20–55 s by default (was 45–150 s); still set in Settings → General.
 
 - Price card: max, min and price type side by side, the last price below, then the price plan and
   "Direkt kaufen" (moved from the shipping card); the AI suggestion sits between the AI text and "Check

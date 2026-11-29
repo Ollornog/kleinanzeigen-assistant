@@ -224,8 +224,8 @@ def settings_values(form: Mapping[str, str], rows: Mapping[str, list[str]], curr
     if texts:
         raw["condition_texts"] = texts        # an emptied text adds no sentence
 
-    lo = _number(form.get("l.pause_min") or "45", "pause", int)
-    hi = _number(form.get("l.pause_max") or "150", "pause", int)
+    lo = _number(form.get("l.pause_min") or "20", "pause", int)
+    hi = _number(form.get("l.pause_max") or "55", "pause", int)
     if lo > hi:
         raise FormError("pause: minimum above maximum")
     raw["limits"] = {"max_publish": _number(form.get("l.max_publish") or "3", "max_publish", int),

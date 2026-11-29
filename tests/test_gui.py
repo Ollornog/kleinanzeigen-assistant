@@ -1119,7 +1119,7 @@ def test_overview_ticks_online_ads_with_changes_and_sends_them(gui, monkeypatch)
     page = c.get("/", headers=DE).text
     assert 'id="send-form" method="post" action="/items/send-changes"' in page and "Änderungen übertragen (" in page
     ticks = []
-    monkeypatch.setattr(engine, "tick", lambda s, st: ticks.append(st.item("Helm").approved_hash) or ["Helm: changes sent"])
+    monkeypatch.setattr(engine, "tick", lambda s, st, **k: ticks.append(st.item("Helm").approved_hash) or ["Helm: changes sent"])
     monkeypatch.setattr(engine, "poll_inbox", lambda s, st: None)
     r = c.post("/items/send-changes", data={"keys": ["Helm", "Helm2", "../x"]}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
@@ -1133,3 +1133,19 @@ def test_overview_ticks_online_ads_with_changes_and_sends_them(gui, monkeypatch)
     ticks.clear()
     r = c.post("/items/send-changes", data={"keys": ["Helm", "Helm2"]}, follow_redirects=False)
     assert ticks == [] and "Nichts zu übertragen." in c.get("/", headers=DE).text   # already approved / unchanged: no sync
+
+
+def test_sidebar_shows_where_the_sync_stands(gui):
+    c, *_ = gui
+    sched = c.app.state.scheduler
+    sched.running = "sync"
+    sched.progress = {"done": 1, "total": 9, "next": "KVM Switch", "pause_until": 1795924280.0}
+    page = c.get("/", headers=DE).text
+    line = page.split('id="sync-status">', 1)[1].split("</span>", 1)[0]
+    assert line.startswith("1 von 9 fertig · Pause bis ") and line.endswith(" · als Nächstes: KVM Switch")
+    sched.progress = {"done": 1, "total": 9, "current": "KVM Switch"}
+    assert '>2 von 9: KVM Switch</span>' in c.get("/", headers=DE).text
+    sched.progress = {"phase": "check"}
+    assert ">Abgleich mit Kleinanzeigen …</span>" in c.get("/", headers=DE).text
+    assert "s.running ? progress(s.progress)" in page and 'data-t-pause="{done} von {total} fertig' in page
+    sched.running, sched.progress = None, None

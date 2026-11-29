@@ -19,7 +19,7 @@
     <a class="ka-brand" href="/" style="color:inherit;text-decoration:none"><img src="/static/icon.svg" alt="">{{ t['app'] }}</a>
     <div class="ka-bigbtns" id="sync" data-running="{{ sync.running or '' }}" data-boot="{{ boot }}" data-done-seq="{{ sync.done_seq }}" data-busy="{{ 'yes' if (sync.job or sync.queue) else '' }}"
          data-t-queued="{{ t['job.queued'] }}" data-jobs="{{ {'run': t['job.run'], 'prices': t['job.prices'], 'reserve': t['job.reserve'], 'activate': t['job.activate'], 'withdraw': t['job.withdraw'], 'sold': t['job.sold'], 'archive': t['job.archive'], 'trash': t['job.trash']}|tojson|forceescape }}"
-         data-t-running="{{ t['sync.running'] }}" data-t-last="{{ t['sync.last'] }}" data-t-next="{{ t['sync.next'] }}" data-t-off="{{ t['sync.off'] }}">
+         data-t-running="{{ t['sync.running'] }}" data-t-check="{{ t['sync.check'] }}" data-t-step="{{ t['sync.step'] }}" data-t-pause="{{ t['sync.pause'] }}" data-t-last="{{ t['sync.last'] }}" data-t-next="{{ t['sync.next'] }}" data-t-off="{{ t['sync.off'] }}">
       <button type="button" class="btn ka-bigbtn" data-variant="outline" title="{{ t['items.new'] }}" aria-label="{{ t['items.new'] }}"
               onclick="document.getElementById('new-item').showModal()">
         <svg data-icon-lu="plus" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
@@ -31,7 +31,7 @@
       </form>
     </div>
     {% set cur = sync.job or (sync.queue[0] if sync.queue else None) %}{% set waiting = (sync.queue|length) - (0 if sync.job else 1) %}
-    <span class="ka-muted ka-syncline" id="sync-status">{% if cur %}{{ t['job.' ~ cur.kind] }}: {{ cur.key }}{% if waiting > 0 %} · {{ waiting }} {{ t['job.queued'] }}{% endif %}{% elif sync.running %}{{ t['sync.running'] }}{% else %}{% set parts = [] %}{% if sync.last_sync %}{% set _ = parts.append(t['sync.last'] ~ ' ' ~ sync.last_sync) %}{% endif %}{% if sync.next_sync %}{% set _ = parts.append(t['sync.next'] ~ ' ' ~ sync.next_sync) %}{% endif %}{% if not sync.auto %}{% set _ = parts.append(t['sync.off']) %}{% endif %}{{ parts|join(' · ') }}{% endif %}</span>
+    <span class="ka-muted ka-syncline" id="sync-status">{% if cur %}{{ t['job.' ~ cur.kind] }}: {{ cur.key }}{% if waiting > 0 %} · {{ waiting }} {{ t['job.queued'] }}{% endif %}{% elif sync.running %}{% set p = sync.progress %}{% if p and p.phase == 'check' %}{{ t['sync.check'] }}{% elif p and p.pause_until %}{{ t['sync.pause'].format(done=p.done, total=p.total, until=p.pause_until, key=p.next) }}{% elif p and p.current %}{{ t['sync.step'].format(n=p.done + 1, total=p.total, key=p.current) }}{% else %}{{ t['sync.running'] }}{% endif %}{% else %}{% set parts = [] %}{% if sync.last_sync %}{% set _ = parts.append(t['sync.last'] ~ ' ' ~ sync.last_sync) %}{% endif %}{% if sync.next_sync %}{% set _ = parts.append(t['sync.next'] ~ ' ' ~ sync.next_sync) %}{% endif %}{% if not sync.auto %}{% set _ = parts.append(t['sync.off']) %}{% endif %}{{ parts|join(' · ') }}{% endif %}</span>
     {% if sync.error %}<span class="ka-clamp ka-syncerr" title="{{ sync.error }}">{{ sync.error }}</span>{% endif %}
     {% for href, key in [('/', 'nav.items'), ('/inbox', 'nav.inbox'), ('/settings', 'nav.settings'), ('/log', 'nav.log')] %}
     <a class="ka-link" href="{{ href }}"{% if path == href or (href != '/' and path.startswith(href)) or (href == '/' and path.startswith('/items')) %} aria-current="page"{% endif %}>{{ t[key] }}</a>
@@ -78,6 +78,13 @@
   let wasRunning = !!box.dataset.running;
   const jobs = JSON.parse(box.dataset.jobs || '{}');
   const clean = () => !(window.kaDirty && window.kaDirty());
+  // where a sync stands: checking, "2 of 9: KVM Switch", or "1 of 9 done · pause until … · next: …"
+  const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+  const progress = (p) => !p ? box.dataset.tRunning
+    : p.phase === 'check' ? box.dataset.tCheck
+    : p.pause_until ? fill(box.dataset.tPause, { done: p.done, total: p.total, until: p.pause_until, key: p.next })
+    : p.current ? fill(box.dataset.tStep, { n: p.done + 1, total: p.total, key: p.current })
+    : box.dataset.tRunning;
   const tick = () => fetch('/status').then((r) => r.json()).then((s) => {
     // kassist was restarted (e.g. after an update): show the new version, unless edits are unsaved
     if (s.boot && s.boot !== box.dataset.boot && clean()) { location.reload(); return; }
@@ -93,7 +100,7 @@
     btn.disabled = !!(s.running || cur);
     btn.toggleAttribute('data-spin', !!(s.running || cur));
     label.textContent = cur ? `${jobs[cur.kind] || cur.kind}: ${cur.key}` + (waiting > 0 ? ` · ${waiting} ${box.dataset.tQueued}` : '')
-      : s.running ? box.dataset.tRunning
+      : s.running ? progress(s.progress)
       : [s.last_sync ? `${box.dataset.tLast} ${s.last_sync}` : '', s.next_sync ? `${box.dataset.tNext} ${s.next_sync}` : '',
          s.auto ? '' : box.dataset.tOff].filter(Boolean).join(' · ');
     if (wasRunning && !s.running) {

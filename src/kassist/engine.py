@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from dataclasses import replace
 from datetime import date, datetime
-from typing import Callable, Iterator
+from typing import Any, Callable, Iterator
 
 import yaml
 
@@ -232,12 +232,16 @@ def _execute(settings: Settings, store: Store, listing: catalog.Listing, action:
 
 
 def tick(settings: Settings, store: Store, today: date | None = None, dry_run: bool = False,
-         sleep: Callable[[float], None] = time.sleep) -> list[str]:
+         sleep: Callable[[float], None] = time.sleep,
+         progress: Callable[[dict[str, Any]], None] = lambda p: None) -> list[str]:
+    """One run: read what is online, then do what is due, with a random pause between two actions.
+    `progress` hears where the run stands (the sidebar shows it): checking, n of total, pausing until."""
     today = today or date.today()
     found = listings(settings)
     report: list[str] = []
     with browser_lock(settings):
         if not dry_run:
+            progress({"phase": "check"})
             try:
                 sync(settings, store, today)
             except LoggedOut as exc:
@@ -254,7 +258,10 @@ def tick(settings: Settings, store: Store, today: date | None = None, dry_run: b
                 report.append("would " + line)
                 continue
             if n:
-                sleep(random.uniform(float(lo), float(hi)))
+                wait = random.uniform(float(lo), float(hi))
+                progress({"done": n, "total": len(actions), "next": action.key, "pause_until": time.time() + wait})
+                sleep(wait)
+            progress({"done": n, "total": len(actions), "current": action.key})
             try:
                 done = _execute(settings, store, found[action.key], action, today)
                 store.log(action.kind, action.key, done)

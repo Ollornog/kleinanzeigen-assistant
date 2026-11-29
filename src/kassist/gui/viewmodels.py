@@ -270,7 +270,7 @@ def settings_view(settings: Settings) -> dict[str, Any]:
     sched = (d.get("pricing") or {}).get("schedule") or {}
     rep = d.get("republish") or {}
     lim = raw.get("limits") or {}
-    pause = lim.get("pause_seconds") or [45, 150]
+    pause = lim.get("pause_seconds") or [20, 55]
     return {
         "source_dir": str(settings.source_dir), "source_ok": settings.source_dir.is_dir(),
         "sellers": [{"key": k, "name": v.get("name", ""), "zipcode": (v.get("location") or {}).get("zipcode", ""),

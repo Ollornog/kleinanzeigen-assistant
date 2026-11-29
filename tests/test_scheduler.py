@@ -179,3 +179,25 @@ def test_without_the_loop_a_job_runs_right_away(setup):
     settings, sched, clock, calls = setup
     job = sched.submit("Helm", "prices", "prices", lambda st: ("success", "done"))
     assert job.done and job.message == "done" and sched.status()["done_seq"] == 1
+
+
+def test_status_shows_sync_progress_while_running(setup):
+    import time as _t
+    settings, sched, clock, calls = setup
+    assert sched.status()["progress"] is None
+    sched.running = "sync"
+    sched._report({"done": 1, "total": 9, "next": "KVM Switch", "pause_until": _t.mktime((2026, 11, 29, 4, 11, 20, 0, 0, -1))})
+    assert sched.status()["progress"] == {"done": 1, "total": 9, "next": "KVM Switch", "pause_until": "04:11:20"}
+    sched.running = None
+    assert sched.status()["progress"] is None                                    # nothing runs: no progress
+
+
+def test_run_once_hands_tick_a_progress_reporter_and_clears_it(setup, monkeypatch):
+    settings, sched, clock, calls = setup
+    def tick(s, st, progress=None, **k):
+        progress({"done": 0, "total": 1, "current": "x"})
+        assert sched.status()["progress"] == {"done": 0, "total": 1, "current": "x"}
+        return ["✅ x: done"]
+    monkeypatch.setattr(engine, "tick", tick)
+    sched.run_once("sync")
+    assert sched.progress is None and sched.last_report == ["✅ x: done"]

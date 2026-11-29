@@ -34,7 +34,7 @@ DEFAULTS: dict[str, Any] = {
         "defect": "Zustand: defekt – für Bastler oder als Ersatzteilspender.",
     },
     "bot_ad_defaults": {},          # passed to the bot's ad_defaults
-    "limits": {"max_publish": 3, "max_actions": 8, "pause_seconds": [45, 150]},
+    "limits": {"max_publish": 3, "max_actions": 8, "pause_seconds": [20, 55]},
     "inbox": {"poll_minutes": 15},
     # Claude Code without tools, MCP servers, hooks, CLAUDE.md or saved sessions: buyer messages are
     # untrusted text and must not be able to make the model act on this computer.

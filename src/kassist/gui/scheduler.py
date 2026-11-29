@@ -49,6 +49,7 @@ class Scheduler:
         self._force = False
         self._thread: threading.Thread | None = None
         self.running: str | None = None          # "sync" | "inbox" while working
+        self.progress: dict[str, Any] | None = None   # where a sync stands (engine.tick reports it)
         self.last_sync: datetime | None = None
         self.last_inbox: datetime | None = None
         self.last_report: list[str] = []
@@ -151,7 +152,19 @@ class Scheduler:
                 "next_sync": fmt(self.next_sync()), "error": self.last_error, "idle": self.idle,
                 "report": self.last_report[-5:], "auto": bool(self._cfg().get("enabled", True)),
                 "job": self.job.view() if self.job else None, "queue": [j.view() for j in self._jobs],
-                "done_seq": self.done_seq}
+                "done_seq": self.done_seq, "progress": self._progress_view()}
+
+    def _progress_view(self) -> dict[str, Any] | None:
+        p = self.progress
+        if not p or not self.running:
+            return None
+        out = dict(p)
+        if "pause_until" in out:
+            out["pause_until"] = datetime.fromtimestamp(out["pause_until"]).strftime("%H:%M:%S")
+        return out
+
+    def _report(self, progress: dict[str, Any]) -> None:
+        self.progress = progress
 
     # --- work --------------------------------------------------------------------------------------
     def due(self, now: datetime) -> str | None:
@@ -185,7 +198,7 @@ class Scheduler:
         try:
             if kind == "sync":
                 self._force = False
-                report = engine.tick(self.settings, store)
+                report = engine.tick(self.settings, store, progress=self._report)
                 try:
                     engine.poll_inbox(self.settings, store)
                     self.last_inbox = self.clock()
@@ -207,6 +220,7 @@ class Scheduler:
         finally:
             store.close()
             self.running = None
+            self.progress = None
             self._lock.release()
 
     def _loop(self) -> None:

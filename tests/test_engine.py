@@ -268,3 +268,20 @@ def test_archive_moves_folder_and_deletes_online_ad(env):
     target = engine.archive_folder(settings, store, "Helm")
     assert target == src / "archiv" / "Helm" and ("delete", str(ad_id)) in calls and ad_id not in account
     assert not (target / "sale.yaml").exists() and "Helm" not in engine.listings(settings)
+
+
+def test_tick_reports_progress_and_pauses_between_actions(env):
+    settings, store, src, account, calls = env
+    add_item(src, "A")
+    add_item(src, "B")
+    seen, waits = [], []
+    report = engine.tick(settings, store, today=TODAY, sleep=waits.append, progress=seen.append)
+    assert len(report) == 2 and len(waits) == 1                                  # one pause, between the two
+    lo, hi = settings["limits"]["pause_seconds"]
+    assert lo <= waits[0] <= hi
+    from kassist.config import DEFAULTS
+    assert DEFAULTS["limits"]["pause_seconds"] == [20, 55]                      # default pause: under a minute
+    assert seen[0] == {"phase": "check"}
+    assert seen[1] == {"done": 0, "total": 2, "current": "A"}
+    assert seen[2]["done"] == 1 and seen[2]["next"] == "B" and seen[2]["pause_until"] > 0
+    assert seen[3] == {"done": 1, "total": 2, "current": "B"}
