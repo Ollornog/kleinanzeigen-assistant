@@ -16,6 +16,41 @@
   form.addEventListener('submit', () => { dirty = false; });
   window.kaDirty = () => dirty;     // base.html: no automatic reload over unsaved edits
 
+  // Fields with a default (inherit): the tag says "default" while the field still shows the default it
+  // followed when the page opened (numbers: while empty, the placeholder shows the default), "own value"
+  // otherwise. ↺ puts the default back and marks the field as following again; the server then leaves it
+  // out of the item, so a later change of the default reaches it.
+  const fieldsOf = (path) => [...form.elements].filter((el) => el.name === path);
+  const marker = (path) => [...form.elements].find((el) => el.type === 'hidden' && el.name === `inherit:${path}`);
+  const dfltValue = (box) => {
+    const els = fieldsOf(box.dataset.dflt);
+    if (box.dataset.kind === 'list') return els.filter((el) => el.checked).map((el) => el.value).sort().join('|');
+    const v = ((els[0] && els[0].value) || '').trim();
+    return box.dataset.dflt === 'seller' ? v.toLowerCase() : v;
+  };
+  const dfltShow = (box) => {
+    const v = dfltValue(box);
+    const follows = box.dataset.kind === 'int' ? v === '' : (!!marker(box.dataset.dflt) && v === box.dataset.norm);
+    box.toggleAttribute('data-follows', follows);
+    box.querySelector('.ka-dflt-tag').textContent = follows ? form.dataset.dfltFollows : form.dataset.dfltOwn;
+    box.querySelector('.ka-dflt-reset').hidden = follows;
+  };
+  const dflts = [...form.querySelectorAll('.ka-dflt')];
+  dflts.forEach((box) => box.querySelector('.ka-dflt-reset').addEventListener('click', () => {
+    const path = box.dataset.dflt;
+    const value = JSON.parse(box.dataset.default);
+    const els = fieldsOf(path);
+    if (box.dataset.kind === 'list') els.forEach((el) => { el.checked = value.includes(el.value); });
+    else if (els[0]) els[0].value = value;
+    if (box.dataset.kind !== 'int' && !marker(path)) {
+      form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: `inherit:${path}`, value: box.dataset.norm }));
+    }
+    (els[0] || form).dispatchEvent(new Event('change', { bubbles: true }));
+  }));
+  const dfltAll = () => dflts.forEach(dfltShow);
+  form.addEventListener('input', dfltAll);
+  form.addEventListener('change', dfltAll);
+
   // Buttons that leave the page: warn about unsaved edits. Risky ones carry data-confirm, which the
   // C22 dialog asks in the page (no browser confirm on top).
   // Unsaved edits: the same in-page dialog, then the click goes through.

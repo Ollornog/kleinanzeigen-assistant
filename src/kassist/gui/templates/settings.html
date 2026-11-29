@@ -2,6 +2,23 @@
 {% block title %}{{ t['nav.settings'] }}{% endblock %}
 {% block head %}<h1 class="ka-grow text-xl font-semibold">{{ t['nav.settings'] }}</h1>
 <button class="btn" form="settings-form">{{ t['set.save'] }}</button>{% endblock %}
+{% macro val(p, v) %}{% if v is sameas true %}{{ t['opt.yes'] }}{% elif v is sameas false %}{{ t['opt.no'] }}{% elif p == 'pricing.type' %}{{ t['type.' ~ v] }}{% elif v is iterable and v is not string %}{{ v|join(', ') or '–' }}{% else %}{{ v }}{% endif %}{% endmacro %}
+{% macro pinned_form(after) %}
+<form method="post" action="/settings/follow" class="ka-stack">
+  <ul class="ka-pinned">{% for r in pinned.rows %}
+    <li><label class="ka-checks"><input class="input" type="checkbox" name="follow" value="{{ r.key }}" checked>
+      <span><b>{{ r.key }}</b>: {% for p, label, old, new in r.fields %}{{ t[label] }}{% if p.startswith('facts.') %} ({{ t['f.facts.show'] }}){% endif %} {{ val(p, old) }}{% if after %} → {{ val(p, new) }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</span></label>
+      <input type="hidden" name="paths:{{ r.key }}" value="{{ r.paths|join(',') }}"></li>{% endfor %}
+  </ul>
+  <div class="ka-bar"><button class="btn">{{ t['pin.follow'] }}</button>
+    {% if after %}<button class="btn" data-variant="outline" formaction="/settings/follow/dismiss">{{ t['pin.keep'] }}</button>{% endif %}</div>
+</form>
+{% endmacro %}
+{% block banners %}{% if pinned.after_change and pinned.rows %}
+<div class="alert" role="status" id="pinned-change"><section class="ka-stack">
+  <b>{{ t['pin.change.title'] }}</b><p>{{ t['pin.change.hint'] }}</p>
+  {{ pinned_form(true) }}
+</section></div>{% endif %}{% endblock %}
 {% block body %}
 <form id="settings-form" method="post" action="/settings">
 <div class="tabs" id="set-tabs">
@@ -160,7 +177,11 @@
   </div>
 </div>
 </form>
-<script>
+
+{% if pinned.rows and not pinned.after_change %}
+<details class="card" id="pinned"><summary class="ka-pinned-sum">{{ t['pin.title'] }} ({{ pinned.rows|length }})</summary>
+  <section class="ka-stack"><p class="ka-muted">{{ t['pin.hint'] }}</p>{{ pinned_form(false) }}</section></details>
+{% endif %}<script>
 // standard texts: drag the grip to sort (the order is used when texts are appended)
 (() => {
   const list = document.getElementById('blocks');

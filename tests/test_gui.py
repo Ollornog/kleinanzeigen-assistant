@@ -796,7 +796,7 @@ def test_choosing_key_data_ticks_in_text(gui):
 def test_editor_shows_default_values_instead_of_default(gui):
     c, settings, src, cfg_path = gui
     page = c.get("/items/Helm", headers=DE).text
-    assert ">Vorgabe<" not in page and "Vorgabe (" not in page
+    assert ">Vorgabe</option>" not in page and "Vorgabe (" not in page        # values, no "default" choice
     assert '<option value="false" selected>nein</option>' in page.split('id="f-shipping.enabled"', 1)[1].split("</select>", 1)[0]
     assert '<option value="true" selected>ja</option>' in page.split('id="f-republish.enabled"', 1)[1].split("</select>", 1)[0]
     assert '<option value="NEGOTIABLE" selected>' in page.split('id="f-type"', 1)[1].split("</select>", 1)[0]
@@ -914,3 +914,72 @@ def test_item_gone_after_a_job_shows_the_jobs_message(gui):
     sched._run_job(sched._jobs.popleft())
     page = c.get("/items/Neu", headers=DE)                                        # the reload of the old page
     assert "Archiviert" in page.text and "unknown item" not in page.text
+
+
+def _marks(page):
+    """The hidden "follows the default" markers of the editor, as the browser would send them."""
+    import re
+    return {f"inherit:{p}": v for p, v in re.findall(r'<input type="hidden" name="inherit:([^"]+)" value="([^"]*)">', page)}
+
+
+def test_fields_follow_the_defaults_until_changed(gui):
+    c, settings, src, cfg_path = gui
+    page = c.get("/items/Helm", headers=DE).text
+    marks = _marks(page)
+    assert marks["inherit:pricing.type"] == "NEGOTIABLE" and marks["inherit:seller"] == "alex"
+    assert marks["inherit:texts"] == "legal" and marks["inherit:shipping.enabled"] == "false"
+    tag = page.split('data-dflt="pricing.type"', 1)[1].split("</span>", 2)
+    assert "data-follows" in tag[0] and "Vorgabe" in tag[1]                        # shown as following the default
+    form = {"title": "Shark Helm Größe S", "description": "Kaum getragen.", "pricing.start": "100",
+            "pricing.reduce_to": "90", "pricing.type": "NEGOTIABLE", "seller": "alex", "texts": ["legal"],
+            "shipping.enabled": "false", "republish.enabled": "true", "sell_directly": "false", **marks}
+    c.post("/items/Helm", data=form)
+    raw = catalog.load_raw(src / "Helm")
+    assert (raw.get("pricing") or {}).get("type") is None and raw.get("seller") is None and raw.get("texts") is None
+    assert (raw.get("shipping") or {}).get("enabled") is None and raw.get("sell_directly") is None
+    cfg = dict(settings.raw)
+    cfg["listing_defaults"] = {**cfg["listing_defaults"], "pricing": {"type": "FIXED"}}
+    config.save(cfg, cfg_path)
+    assert catalog.load_listing(src / "Helm", config.load(cfg_path).catalog()).price_type == "FIXED"   # follows
+    c.post("/items/Helm", data=form | {"shipping.enabled": "true", "shipping.options": ["DHL_2"]})       # changed: stored
+    raw = catalog.load_raw(src / "Helm")
+    assert raw["shipping"]["enabled"] is True and raw["shipping"]["options"] == ["DHL_2"]
+    assert 'data-dflt="shipping.enabled"' in (page := c.get("/items/Helm", headers=DE).text)
+    assert "data-follows" not in page.split('data-dflt="shipping.enabled"', 1)[1].split(">", 1)[0]   # "own value"
+    js = c.get("/static/item.js").text
+    assert "form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: `inherit:${path}`" in js
+
+
+def test_without_markers_nothing_typed_is_lost(gui):
+    c, settings, src, _ = gui
+    c.post("/items/Helm", data={"title": "Shark Helm Größe S", "description": "x", "pricing.start": "100",
+                                "pricing.type": "NEGOTIABLE"})                    # e.g. no JavaScript, no markers
+    assert catalog.load_raw(src / "Helm")["pricing"]["type"] == "NEGOTIABLE"
+
+
+def test_settings_ask_before_items_follow_the_defaults(gui):
+    c, settings, src, cfg_path = gui
+    catalog.save_listing(src / "Helm", {"title": "Shark Helm Größe S", "description": "x",
+                                        "pricing": {"start": 100, "type": "NEGOTIABLE"}})
+    page = c.get("/settings", headers=DE).text
+    pinned = page.split('id="pinned"', 1)[1]
+    assert "<b>Helm</b>: Preisart Verhandlungsbasis (VB)</span>" in pinned and 'name="paths:Helm" value="pricing.type"' in pinned
+    assert catalog.load_raw(src / "Helm")["pricing"]["type"] == "NEGOTIABLE"         # nothing changed by looking
+    base = {"source_dir": str(src), "seller.key": ["alex"], "seller.name": ["Alex"], "seller.zipcode": ["10115"],
+            "seller.city": ["Berlin"], "block.key": ["legal"], "block.text": ["Privatverkauf."], "d.seller": "alex",
+            "d.texts": ["legal"], "l.max_publish": "3", "l.max_actions": "8",
+            "l.pause_min": "45", "l.pause_max": "150", "llm.command": "claude -p"}
+    c.post("/settings", data=base | {"d.type": "FIXED"})                            # the default changes
+    page = c.get("/settings", headers=DE).text
+    banner = page.split('id="pinned-change"', 1)[1]
+    assert "Vorgabe geändert" in banner and "Preisart Verhandlungsbasis (VB) → Festpreis" in banner and 'id="pinned"' not in page
+    r = c.post("/settings/follow", data={"follow": "Helm", "paths:Helm": "pricing.type,bogus"}, headers=DE)
+    assert "1 Artikel folgen wieder der Vorgabe" in r.text and 'id="pinned-change"' not in r.text
+    assert catalog.load_raw(src / "Helm")["pricing"].get("type") is None
+    assert catalog.load_listing(src / "Helm", settings.catalog()).price_type == "FIXED"
+    catalog.save_listing(src / "Helm", {"title": "Shark Helm Größe S", "description": "x",
+                                        "pricing": {"start": 100, "type": "FIXED"}})
+    c.post("/settings", data=base | {"d.type": "NEGOTIABLE"})
+    c.post("/settings/follow/dismiss")                                              # "keep their values"
+    assert 'id="pinned-change"' not in c.get("/settings", headers=DE).text
+    assert catalog.load_raw(src / "Helm")["pricing"]["type"] == "FIXED"

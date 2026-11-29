@@ -190,3 +190,13 @@ form.ka-inline { display: inline; }
 #market-card[aria-busy="true"] :is(table, p) { opacity: .45; transition: opacity .2s; }   /* price check running */
 #market-msg:empty { display: none; }
 #market-msg[data-variant="destructive"] { color: var(--destructive); }
+/* a field that follows the settings' default vs. one with its own value (inherit) */
+.ka-dflt { display: inline-flex; align-items: center; gap: .2rem; margin-left: .35rem; vertical-align: middle;
+  text-transform: none; letter-spacing: 0; font-weight: 500; }
+.ka-dflt-tag { font-size: .7rem; line-height: 1.2; padding: 0 .4rem; border-radius: 999px; border: 1px dashed var(--border); color: var(--muted-foreground); }
+.ka-dflt:not([data-follows]) .ka-dflt-tag { border-style: solid; color: var(--foreground); }
+.ka-dflt-reset { font-size: .8rem; line-height: 1; padding: 0 .25rem; border: 0; background: none; color: var(--muted-foreground); cursor: pointer; }
+.ka-dflt-reset:hover { color: var(--foreground); }
+.ka-pinned { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.ka-pinned label { align-items: flex-start; }
+.ka-pinned-sum { cursor: pointer; font-weight: 600; padding: .25rem 0; }

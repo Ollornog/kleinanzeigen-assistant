@@ -78,7 +78,10 @@ kassist install-desktop   # Linux: menu entry "Kleinanzeigen-Assistent"
 
 Every item has the same structure; `kassist new <folder>` writes the commented template
 ([src/kassist/listing_template.yaml](src/kassist/listing_template.yaml)). Empty values fall back to
-`listing_defaults` in the config.
+`listing_defaults` in the config. A value the item leaves empty follows the default, also when the default
+changes later. The editor marks such fields "default"; ↺ puts the default back on a field with its own value.
+Items that store a value equal to the default are listed under Settings, and kassist asks before they follow
+it again (also right after a default changed).
 
 ```yaml
 approved: true

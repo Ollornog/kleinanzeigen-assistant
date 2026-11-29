@@ -257,7 +257,8 @@ def deep_merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
     for key, value in (over or {}).items():
         if value is None or value == "":
             continue
-        out[key] = deep_merge(base[key], value) if isinstance(value, dict) and isinstance(base.get(key), dict) else value
+        # nested blocks are merged even when the base has none, so their empty values are dropped too
+        out[key] = deep_merge(base[key] if isinstance(base.get(key), dict) else {}, value) if isinstance(value, dict) else value
     return out
 
 

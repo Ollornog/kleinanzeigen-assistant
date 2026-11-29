@@ -9,7 +9,7 @@ from typing import Any
 
 from datetime import timedelta
 
-from .. import bot, catalog, engine, planner
+from .. import bot, catalog, engine, inherit, planner
 from ..config import Settings
 from ..pricing import PriceSchedule, price_after
 from ..state import ItemState, Store
@@ -102,6 +102,7 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
         "portal_action": portal_action(listing, state, actions, has_listing),
         "changed": engine.changed_fields(listing, state) if listing else [],
         "title": raw.get("title") or "",
+        "follows": inherit.follows(raw, defaults), "default_form": default_form(defaults),
         "state": state, "status": state.status, "variant": STATE_VARIANT.get(state.status, "outline"),
         "live": state.status in LIVE,
         "market": raw.get("market") or [],
@@ -109,9 +110,23 @@ def item(settings: Settings, store: Store, key: str) -> dict[str, Any]:
     }
 
 
+def default_form(defaults: dict[str, Any]) -> dict[str, Any]:
+    """Per field with a default: what "back to the default" puts into the editor and the normalized value
+    it sends to say "follows the default" (inherit.norm)."""
+    out: dict[str, Any] = {}
+    for path, kind in inherit.FIELDS.items():
+        value = inherit.default(defaults, path)
+        if value is None or kind == "show":
+            continue
+        shown: Any = ("true" if value else "false") if kind == "bool" else \
+            [str(v) for v in value] if kind == "list" else "" if kind == "int" else str(value)
+        out[path] = {"value": shown, "norm": inherit.norm(path, value), "kind": kind}
+    return out
+
+
 def with_defaults(form: dict[str, Any], defaults: dict[str, Any]) -> dict[str, Any]:
-    """Fields the item leaves open show the value the settings give, so the editor never says "default";
-    saving writes that value into the item."""
+    """Fields the item leaves open show the value the settings give, so the editor shows real values; the
+    editor marks them "default" and saving leaves them out while they are unchanged (inherit)."""
     pick = {"shipping.enabled": bool((defaults.get("shipping") or {}).get("enabled", False)),
             "republish.enabled": bool((defaults.get("republish") or {}).get("enabled", True)),
             "sell_directly": bool(defaults.get("sell_directly", False))}
@@ -200,6 +215,38 @@ def _placeholders(listing: catalog.Listing | None, defaults: dict[str, Any]) -> 
                     "location.city": str(listing.contact.get("location", "")),
                     "pricing.reduce_to": str(listing.schedule.floor), "pricing.min_sale": str(listing.min_sale)})
     return out
+
+
+LABELS = {"seller": "f.seller", "texts": "f.texts", "pricing.type": "f.type", "pricing.schedule.hold_days": "f.hold_days",
+          "pricing.schedule.every_days": "f.every_days", "pricing.schedule.steps": "f.steps",
+          "shipping.enabled": "f.shipping", "shipping.options": "f.packages", "sell_directly": "f.sell_directly",
+          "republish.enabled": "f.republish", "republish.after_days": "f.after_days", "republish.max": "f.max"}
+
+
+def label_key(path: str) -> str:
+    """i18n key naming a default field (key data "in text" ticks: the key data's own label)."""
+    return LABELS.get(path) or "f." + path.split(".")[1]
+
+
+def pinned_items(settings: Settings, change: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Items that store a value equal to a default, so they would not follow it. After a default changed
+    (`change`: old defaults and changed paths): the items that still store the old value."""
+    defaults = settings.catalog().defaults
+    compare, paths = (change["old"], change["paths"]) if change else (defaults, None)
+    rows = []
+    source = settings.source_dir
+    for folder in sorted(source.iterdir()) if source.is_dir() else []:
+        if not folder.is_dir() or not catalog.is_item_name(folder.name):
+            continue
+        raw = catalog.load_raw(folder)
+        if not raw:
+            continue
+        found = inherit.pinned(raw, compare, paths)
+        if found:
+            rows.append({"key": folder.name, "paths": found,
+                         "fields": [(p, label_key(p), inherit.default(compare, p), inherit.default(defaults, p))
+                                    for p in found]})
+    return {"after_change": bool(change), "rows": rows}
 
 
 def settings_view(settings: Settings) -> dict[str, Any]:

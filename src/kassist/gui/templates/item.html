@@ -1,9 +1,18 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% block title %}{{ vm.key }}{% endblock %}
+{% macro dflt(path) -%}
+{%- set d = vm.default_form.get(path) -%}
+{%- if d -%}
+{%- if path in vm.follows %}<input type="hidden" name="inherit:{{ path }}" value="{{ vm.follows[path] }}">{% endif -%}
+<span class="ka-dflt" data-dflt="{{ path }}" data-kind="{{ d.kind }}" data-norm="{{ d.norm }}" data-default='{{ d.value|tojson }}'{% if path in vm.follows %} data-follows{% endif %}>
+<span class="ka-dflt-tag">{{ t['dflt.follows'] if path in vm.follows else t['dflt.own'] }}</span>
+<button type="button" class="ka-dflt-reset" title="{{ t['dflt.reset'] }}" aria-label="{{ t['dflt.reset'] }}"{% if path in vm.follows %} hidden{% endif %}>↺</button></span>
+{%- endif -%}
+{%- endmacro %}
 {% macro text(name, label, hint='', type='text') -%}
 <div class="field" role="group">
-  <label for="f-{{ name }}">{{ t[label] }}</label>
+  <label for="f-{{ name }}">{{ t[label] }} {{ dflt(name) }}</label>
   <input class="input" type="{{ type }}" id="f-{{ name }}" name="{{ name }}" value="{{ vm.form[name] }}"
          placeholder="{{ vm.placeholders.get(name, '') }}"{% if type == 'number' %} step="any"{% endif %}>
   {% if hint %}<p>{{ t[hint] }}</p>{% endif %}
@@ -11,7 +20,7 @@
 {%- endmacro %}
 {% macro tri(name, label, hint='') -%}
 <div class="field" role="group">
-  <label for="f-{{ name }}">{{ t[label] }}</label>
+  <label for="f-{{ name }}">{{ t[label] }} {{ dflt(name) }}</label>
   <select class="select" id="f-{{ name }}" name="{{ name }}">
     {% for v, k in [('true', 'opt.yes'), ('false', 'opt.no')] %}
     <option value="{{ v }}"{% if vm.form[name] == v %} selected{% endif %}>{{ t[k] }}</option>{% endfor %}
@@ -98,8 +107,9 @@
 
 <form id="f-upload" method="post" action="{{ base }}/photos" enctype="multipart/form-data" hidden></form>
 
-<form id="listing-form" method="post" action="{{ base }}" class="ka-cols" data-confirm-text="{{ t['confirm'] }}" data-unsaved-text="{{ t['tb.unsaved'] }}">
+<form id="listing-form" method="post" action="{{ base }}" class="ka-cols" data-confirm-text="{{ t['confirm'] }}" data-unsaved-text="{{ t['tb.unsaved'] }}" data-dflt-follows="{{ t['dflt.follows'] }}" data-dflt-own="{{ t['dflt.own'] }}">
 <input type="hidden" name="approved" id="approved" value="{{ 'on' if vm.form.approved else '' }}">
+{% for path, norm in vm.follows.items() if path.startswith('facts.') %}<input type="hidden" name="inherit:{{ path }}" value="{{ norm }}">{% endfor %}
 <div class="ka-stack">
   <div class="card"><header><h2 class="card-title">{{ t['sec.ad'] }}</h2></header><section class="ka-stack">
     <div class="field" role="group">
@@ -133,7 +143,7 @@
       </div>
       <p>{{ t['h.facts'] }}</p>
     </div>
-    <div class="field" role="group"><label>{{ t['f.texts'] }}</label>
+    <div class="field" role="group"><label>{{ t['f.texts'] }} {{ dflt('texts') }}</label>
       <div class="ka-checks">{% for b in vm.texts %}<label title="{{ b.text }}"><input class="input" type="checkbox" name="texts" value="{{ b.key }}"{% if b.checked %} checked{% endif %}> {{ b.key }}</label>{% endfor %}</div>
       <p>{{ t['h.texts'] }}</p>
       <div class="ka-blocks-preview" aria-label="{{ t['pv.texts'] }}">
@@ -153,7 +163,7 @@
       <p>{{ t['h.category'] }}</p>
     </div>
     <script type="application/json" id="cat-data">{{ vm.categories|tojson }}</script>
-    <div class="field" role="group"><label for="f-seller">{{ t['f.seller'] }}</label>
+    <div class="field" role="group"><label for="f-seller">{{ t['f.seller'] }} {{ dflt('seller') }}</label>
       <select class="select" id="f-seller" name="seller">{% if not vm.form.seller %}<option value="">–</option>{% endif %}
         {% for s in vm.sellers %}<option value="{{ s }}"{% if vm.form.seller == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>
       <p>{{ t['h.seller'] }}</p></div>
@@ -161,7 +171,7 @@
 
   <div class="card"><header><h2 class="card-title">{{ t['sec.plan'] }}</h2></header><section class="ka-stack">
     <div class="ka-grid">
-      <div class="field" role="group"><label for="f-type">{{ t['f.type'] }}</label>
+      <div class="field" role="group"><label for="f-type">{{ t['f.type'] }} {{ dflt('pricing.type') }}</label>
         <select class="select" id="f-type" name="pricing.type">
           {% for v in ['NEGOTIABLE', 'FIXED', 'GIVE_AWAY'] %}<option value="{{ v }}"{% if vm.form['pricing.type'] == v %} selected{% endif %}>{{ t['type.' ~ v] }}</option>{% endfor %}</select>
         <p>{{ t['h.type'] }}</p></div>
@@ -249,7 +259,7 @@
       </div>
       <p>{{ t['h.refprices'] }}</p></div>
     {{ tri('shipping.enabled', 'f.shipping', 'h.shipping') }}
-    <div class="field" role="group"><label>{{ t['f.packages'] }}</label>
+    <div class="field" role="group"><label>{{ t['f.packages'] }} {{ dflt('shipping.options') }}</label>
       {%- for size, opts in shipping_sizes.items() %}
       <div class="ka-checks ka-packages"><span class="ka-muted">{{ t['ship.' ~ size] }}</span>
         {%- for o in opts %} <label><input class="input" type="checkbox" name="shipping.options" value="{{ o }}"{% if o in vm.form['shipping.options'] %} checked{% endif %}> {{ o|replace('_', ' ') }}{% if o.startswith('DHL') %} kg{% endif %}</label>{% endfor %}</div>

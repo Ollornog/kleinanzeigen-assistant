@@ -26,6 +26,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Fields with a default follow it instead of copying it: the editor marks them "default" or "own value", ↺
+  puts the default back, and saving leaves unchanged defaults out of the item, so a later change of a default
+  reaches it. Items that store a value equal to a default are listed under Settings; after a default changes,
+  kassist lists the items that still store the old value and asks whether they should follow (nothing changes
+  without a tick).
 - AI figures of the last price check can be taken over: the AI suggestion into start / reduce to / min. price
   in one click, the AI median next to the Kleinanzeigen median, and a new AI estimate of the new price (current
   shop price or original RRP, from the AI's knowledge, not searched live) into "market price new".
@@ -67,6 +72,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A listing.yaml with empty (null) values in a block the defaults do not have (e.g. the price plan) could
+  not be read ("int() argument … NoneType").
 - Sidebar: "Show browser" and "Quit kassist" sit together at the bottom (each pushed itself down, so they were
   split apart).
 - Price check lost what was typed in the editor: it sent its own form and reloaded the page. It now saves the

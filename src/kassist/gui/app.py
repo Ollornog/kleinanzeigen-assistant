@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from .. import __version__, bot, browser, catalog, config, engine, llm, planner
+from .. import __version__, bot, browser, catalog, config, engine, inherit, llm, planner
 from .. import ai_assist as ai_assist_mod
 from .. import drafts as drafts_mod
 from ..config import Settings
@@ -168,6 +168,10 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
                                           [str(n) for n in form.getlist("photos.skip")],
                                           {k: [str(v) for v in form.getlist(k)] for k in ("fx.label", "fx.value", "fx.show")},
                                           [str(o) for o in form.getlist("shipping.options")])
+            # fields that followed a default and still show it stay out of the item: they keep following
+            marks = {k.split(":", 1)[1]: str(v) for k, v in form.multi_items() if k.startswith("inherit:")}
+            sent = {p: inherit.submitted(p, form.get, form.getlist) for p in marks if p in inherit.FIELDS}
+            inherit.keep_following(values, marks, sent)
             catalog.save_listing(folder, values, settings.catalog())
         except ValueError as exc:
             if inline:
@@ -468,7 +472,8 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
     # --- settings ------------------------------------------------------------------------------
     @app.get("/settings", response_class=HTMLResponse)
     def settings_page(request: Request):
-        return page(request, "settings.html", vm=viewmodels.settings_view(settings))
+        return page(request, "settings.html", vm=viewmodels.settings_view(settings),
+                    pinned=viewmodels.pinned_items(settings, getattr(app.state, "default_change", None)))
 
     @app.post("/settings")
     async def save_settings(request: Request):
@@ -481,13 +486,42 @@ def create_app(settings: Settings, config_path: Path | None = None, scheduler: S
             key = str(form.get("llm.key") or "").strip()
             if key:
                 config.set_secret(llm.MISTRAL_KEY, key)
+            old_defaults = dict(settings.raw.get("listing_defaults") or {})
             config.save(raw, config_path)
             reload_settings()
+            moved = inherit.changed(old_defaults, raw.get("listing_defaults") or {})
+            if moved:      # the settings page asks about items that still store the old value
+                app.state.default_change = {"old": old_defaults, "paths": moved}
             if "a.login_start" in form or desktop.autostart_enabled():
                 desktop.set_autostart(form.get("a.login_start") == "on")
         except (ValueError, RuntimeError, OSError) as exc:
             return back("/settings", str(exc), "destructive")
         return back("/settings", "@ok.settings", "success")
+
+    @app.post("/settings/follow")
+    async def follow_defaults(request: Request):
+        """The person agreed: these items drop the stored values and follow the defaults again."""
+        form = await request.form()
+        done, failed = 0, []
+        for key in [str(k) for k in form.getlist("follow")]:
+            folder = folder_of(key)
+            paths = [p for p in str(form.get(f"paths:{key}") or "").split(",") if p in inherit.FIELDS]
+            if folder is None or not paths:
+                continue
+            try:
+                inherit.unpin(folder, paths, settings.catalog())
+                done += 1
+            except ValueError as exc:
+                failed.append(f"{key}: {exc}")
+        app.state.default_change = None
+        if failed:
+            return back("/settings", "❌ " + " · ".join(failed), "destructive")
+        return back("/settings", f"@ok.follow|{done}", "success")
+
+    @app.post("/settings/follow/dismiss")
+    def follow_dismiss():
+        app.state.default_change = None
+        return back("/settings")
 
     @app.post("/settings/ai-test")
     async def ai_test(request: Request):
