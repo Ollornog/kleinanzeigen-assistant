@@ -83,7 +83,7 @@
     if (svg) svg.outerHTML = SPINNER; else btn.insertAdjacentHTML('afterbegin', SPINNER);
     if (label && text) text.textContent = label;
     else if (label && !(btn.dataset.size || '').startsWith('icon')) btn.lastChild.textContent = label;
-    if (others) document.querySelectorAll('.ka-actions-grid .btn, [data-busy]').forEach((b) => { b.disabled = true; });
+    if (others) document.querySelectorAll('.ka-actions-grid .btn, .ka-menu-item, [data-busy]').forEach((b) => { b.disabled = true; });
     else btn.disabled = true;
   };
   document.addEventListener('submit', (ev) => {
@@ -138,6 +138,16 @@
       .catch((e) => reloadMarket(e.message));
   });
   window.addEventListener('beforeunload', (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+  // save bar: "Discard" reloads the stored state (no question: the button says it)
+  const discard = document.getElementById('discard');
+  if (discard) discard.addEventListener('click', () => { dirty = false; location.reload(); });
+  // "More" menu: closes on a click elsewhere, on Escape and after choosing an item
+  const menu = document.getElementById('more-menu');
+  if (menu) {
+    document.addEventListener('click', (ev) => { if (menu.open && !menu.contains(ev.target)) menu.open = false; });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+    menu.querySelectorAll('.ka-menu-item').forEach((item) => item.addEventListener('click', () => { menu.open = false; }));
+  }
 
   // --- photos: drag to sort, first = cover ------------------------------------------------------
   const grid = document.getElementById('photos');

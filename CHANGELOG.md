@@ -26,6 +26,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Item header: the main action (publish / send changes / sync …) with pause or resume beside it; sold,
+  delete on Kleinanzeigen, archive and trash moved into a "More" menu (Kleinanzeigen above the line, local
+  below). A save bar with "Save" and "Discard" appears while edits are unsaved; the separate save button and
+  the two labelled action rows are gone.
 - Item editor reordered: the ad on the left in its own order (photos, title, text, key data, standard texts,
   category, seller), selling on the right: state with the next price step, price (with the price plan folded
   into a one-line summary), shipping and buying, market (reference prices, checks, AI take-over). Availability,

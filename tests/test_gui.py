@@ -225,10 +225,17 @@ def test_editor_has_action_card_help_plan_and_categories(gui):
     assert 'class="ka-actions-grid"' in page and "Speichern" in page and "data-approve" not in page   # no approve toggle
     assert "Anzeige<br>aufgeben</span></button>" in page
     assert "data-confirm" not in page.split('class="btn ka-bigbtn ka-state"', 1)[1].split(">", 1)[0]   # no extra question
-    assert 'aria-label="Kleinanzeigen"' in page and 'aria-label="Lokal"' in page      # two action rows
-    head = page.split('class="ka-actions-grid"', 1)[1].split("{% endblock", 1)[0].split("</header>", 1)[0]
-    assert head.count('data-size="icon"') == 6 and 'aria-label="Speichern"' in head   # all but the state button
-    assert "Anzeige<br>aufgeben</span></button>" in head and "Speichern</button>" not in head
+    head = page.split('class="ka-actions-grid"', 1)[1].split("</header>", 1)[0]
+    menu = head.split('id="more-menu"', 1)[1].split("</details>", 1)[0]
+    visible = head.replace(menu, "")
+    assert visible.count('data-size="icon"') == 1 and 'form="f-reserve"' in visible     # pause beside the main action
+    assert "Anzeige<br>aufgeben</span></button>" in visible and visible.index("more-menu") < visible.index("ka-state")
+    for form in ('data-open="sold-dialog"', 'form="f-withdraw"', 'form="f-archive"', 'form="f-trash"'):
+        assert form in menu, form                                                    # the rest under "More"
+    assert menu.index("f-withdraw") < menu.index("<hr>") < menu.index("f-archive")   # Kleinanzeigen above, local below
+    assert 'class="ka-menu-item ka-danger" form="f-trash"' in menu
+    bar = page.split('class="ka-savebar" id="unsaved"', 1)[1].split("</div>", 1)[0]
+    assert "hidden" in bar.split(">", 1)[0] and 'id="discard"' in bar and 'form="listing-form"' in bar and "Speichern" in bar
     assert "Pflicht vor dem Aufgeben" in page and "Preisverlauf" in page and "Ende der Senkung" in page
     assert '<script type="application/json" id="cat-data">' in page and "PC-Zub" in page
     assert 'class="ka-about"' in page and "github.com/Ollornog" in page and "/static/icon.svg" in page
@@ -607,10 +614,15 @@ def test_ai_figures_can_be_taken_over(gui):
     assert 'data-take=\'{"f-market_new"' not in page and 'data-take=\'{"f-pricing' not in page                                           # no stale AI figures
 
 
-def test_local_actions_are_labelled_local(gui):
+def test_more_menu_and_save_bar_behaviour(gui):
     c, *_ = gui
-    assert '<span class="ka-actlabel">Lokal</span>' in c.get("/items/Helm", headers=DE).text
-    assert '<span class="ka-actlabel">Local</span>' in c.get("/items/Helm").text
+    js = c.get("/static/item.js").text
+    assert "discard.addEventListener('click', () => { dirty = false; location.reload(); });" in js
+    assert "if (menu.open && !menu.contains(ev.target)) menu.open = false;" in js and "ev.key === 'Escape'" in js
+    assert "'.ka-actions-grid .btn, .ka-menu-item, [data-busy]'" in js
+    assert 'title="Mehr">' in c.get("/items/Helm", headers=DE).text
+    page = c.get("/items/Helm", headers=DE).text
+    assert "<span>Bei Kleinanzeigen löschen</span>" in page and "<span>In den Papierkorb</span>" in page
 
 
 def test_sold_dialog_files_folder_with_price_and_note(gui):
@@ -626,7 +638,8 @@ def test_sold_dialog_files_folder_with_price_and_note(gui):
     js = c.get("/static/item.js").text                                   # data-confirm: only the C22 dialog
     assert "confirm(" not in js.replace("C22.confirm(", "") and "data-open" in js
     neu = c.get("/items/Neu", headers=DE).text                          # no listing: only program actions
-    assert 'aria-label="Lokal"' in neu and 'aria-label="Kleinanzeigen"' not in neu and 'form="f-archive"' in neu
+    assert 'form="f-archive"' in neu and 'form="f-trash"' in neu and 'form="f-withdraw"' not in neu
+    assert "ka-state" not in neu and 'class="ka-savebar"' not in neu
     r = c.post("/items/Helm/sold-archive", data={"price": "12,50 €", "note": "abgeholt"}, headers=DE)
     assert "Als verkauft abgelegt" in r.text and not (src / "Helm").exists()
     sale = yaml.safe_load((src / "verkauft" / "Helm" / "sale.yaml").read_text(encoding="utf-8"))

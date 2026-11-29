@@ -41,34 +41,41 @@
     <h1 class="text-xl font-semibold">{{ vm.key }}
       <span class="badge" data-variant="{{ vm.variant }}">{{ t['state.' ~ vm.status] }}</span>
       {% if vm.staged %}<span class="badge" data-variant="warning">{{ t['stg.fields'] }}</span>{% endif %}
-      <span class="badge" data-variant="warning" id="unsaved" hidden>{{ t['tb.unsaved'] }}</span></h1>
+</h1>
     {% if vm.title %}<small title="{{ t['f.title_ad'] }}">{{ vm.title }}</small>{% endif %}
   </div>
   <div class="ka-actions-grid">
     {% if vm.has_listing %}{% set pa = vm.portal_action %}
-    <div class="ka-actrow" role="group" aria-label="{{ t['grp.portal'] }}">
-      <span class="ka-actlabel">{{ t['grp.portal'] }}</span>
-      <button class="btn ka-bigbtn ka-state" data-busy="{{ t['busy.run'] }}"{{ working('run') }}{% if pa.form == 'f-run' %} form="listing-form" name="then" value="run"{% else %} form="{{ pa.form }}" data-guard{% endif %}{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{% if 'run' in busy %}{{ icon('loader-circle') }}<span>{{ t['busy.run'] }}</span>{% else %}{{ icon(pa.icon) }}<span>{% for w in t[pa.label].split(' ') %}{{ w }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>{% endif %}</button>
       {% if vm.status == 'reserved' %}
       <button class="btn" data-variant="outline" form="f-activate" data-guard data-busy{{ working('activate') }} data-confirm="{{ t['cf.resume'] }}" data-size="icon" aria-label="{{ t['tb.resume'] }}" title="{{ t['tb.resume'] }} – {{ t['x.resume'] }}">{{ icon('play') }}</button>
       {% else %}
       <button class="btn" data-variant="outline" form="f-reserve" data-guard data-busy{{ working('reserve') }} data-confirm="{{ t['cf.reserve'] }}" data-size="icon" aria-label="{{ t['tb.pause'] }}" title="{{ t['tb.pause'] }} – {{ t['x.pause'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('pause') }}</button>
       {% endif %}
-      <button type="button" class="btn" data-variant="outline" data-open="sold-dialog"{{ working('sold') }} data-focus="sale-price" data-size="icon" aria-label="{{ t['tb.sold'] }}" title="{{ t['tb.sold'] }} – {{ t['x.sold'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('tag') }}</button>
-      <button class="btn" data-variant="outline" form="f-withdraw" data-guard data-busy{{ working('withdraw') }} data-confirm="{{ t['cf.withdraw'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.delete'] }}" title="{{ t['tb.delete'] }} – {{ t['x.delete'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('x') }}</button>
-    </div>
     {% endif %}
-    <div class="ka-actrow" role="group" aria-label="{{ t['grp.local'] }}">
-      <span class="ka-actlabel">{{ t['grp.local'] }}</span>
-      {% if vm.has_listing %}
-      <button class="btn" form="listing-form" data-size="icon" aria-label="{{ t['tb.save'] }}" title="{{ t['tb.save'] }} – {{ t['x.save'] }}">{{ icon('save') }}</button>
-      {% endif %}
-      <button class="btn" data-variant="outline" form="f-archive" data-guard data-busy{{ working('archive') }} data-confirm="{{ t['cf.archive'] }}" data-size="icon" aria-label="{{ t['tb.archive'] }}" title="{{ t['tb.archive'] }} – {{ t['x.archive'] }}">{{ icon('archive') }}</button>
-      <button class="btn" data-variant="destructive" form="f-trash" data-guard data-busy{{ working('trash') }} data-confirm="{{ t['cf.trash'] }}" data-confirm-variant="destructive" data-size="icon" aria-label="{{ t['tb.trash'] }}" title="{{ t['tb.trash'] }} – {{ t['x.trash'] }}">{{ icon('trash') }}</button>
-    </div>
+    {% set menu_busy = busy|select('in', ['sold', 'withdraw', 'archive', 'trash'])|list %}
+    <details class="ka-menu" id="more-menu">
+      <summary class="btn" data-variant="outline"{% if menu_busy %} data-spin{% endif %} title="{{ t['tb.more'] }}">{{ icon('loader-circle' if menu_busy else 'ellipsis') }}<span>{{ t['tb.more'] }}</span></summary>
+      <div class="ka-menu-list" role="menu">
+        {% if vm.has_listing %}
+        <button type="button" role="menuitem" class="ka-menu-item" data-open="sold-dialog"{{ working('sold') }} data-focus="sale-price" title="{{ t['x.sold'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('tag') }}<span>{{ t['tb.sold'] }}</span></button>
+        <button role="menuitem" class="ka-menu-item ka-danger" form="f-withdraw" data-guard data-busy{{ working('withdraw') }} data-confirm="{{ t['cf.withdraw'] }}" data-confirm-variant="destructive" title="{{ t['x.delete'] }}"{% if not vm.live %} disabled{% endif %}>{{ icon('x') }}<span>{{ t['menu.withdraw'] }}</span></button>
+        <hr>
+        {% endif %}
+        <button role="menuitem" class="ka-menu-item" form="f-archive" data-guard data-busy{{ working('archive') }} data-confirm="{{ t['cf.archive'] }}" title="{{ t['x.archive'] }}">{{ icon('archive') }}<span>{{ t['tb.archive'] }}</span></button>
+        <button role="menuitem" class="ka-menu-item ka-danger" form="f-trash" data-guard data-busy{{ working('trash') }} data-confirm="{{ t['cf.trash'] }}" data-confirm-variant="destructive" title="{{ t['x.trash'] }}">{{ icon('trash') }}<span>{{ t['menu.trash'] }}</span></button>
+      </div>
+    </details>
+    {% if vm.has_listing %}
+      <button class="btn ka-bigbtn ka-state" data-busy="{{ t['busy.run'] }}"{{ working('run') }}{% if pa.form == 'f-run' %} form="listing-form" name="then" value="run"{% else %} form="{{ pa.form }}" data-guard{% endif %}{% if pa.confirm %} data-confirm="{{ t[pa.confirm] }}"{% endif %} title="{{ t['x.' ~ pa.label] }}">{% if 'run' in busy %}{{ icon('loader-circle') }}<span>{{ t['busy.run'] }}</span>{% else %}{{ icon(pa.icon) }}<span>{% for w in t[pa.label].split(' ') %}{{ w }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>{% endif %}</button>
+    {% endif %}
   </div>
 {% endblock %}
 {% block body %}
+{% if vm.has_listing %}<div class="ka-savebar" id="unsaved" role="status" hidden>
+  <span>{{ t['tb.unsaved'] }}</span>
+  <button type="button" class="btn" data-variant="outline" data-size="sm" id="discard">{{ t['tb.discard'] }}</button>
+  <button class="btn" data-size="sm" form="listing-form">{{ icon('save') }}<span>{{ t['tb.save'] }}</span></button>
+</div>{% endif %}
 <form id="f-run" method="post" action="{{ base }}/run" hidden></form>
 <form id="f-sync" method="post" action="/sync" hidden></form>
 <form id="f-archive" method="post" action="{{ base }}/archive" hidden></form>
