@@ -228,8 +228,8 @@ def settings_values(form: Mapping[str, str], rows: Mapping[str, list[str]], curr
     hi = _number(form.get("l.pause_max") or "55", "pause", int)
     if lo > hi:
         raise FormError("pause: minimum above maximum")
-    raw["limits"] = {"max_publish": _number(form.get("l.max_publish") or "3", "max_publish", int),
-                     "max_actions": _number(form.get("l.max_actions") or "8", "max_actions", int),
+    raw["limits"] = {"max_publish": _number(form.get("l.max_publish") or "6", "max_publish", int),
+                     "max_actions": _number(form.get("l.max_actions") or "15", "max_actions", int),
                      "pause_seconds": [lo, hi]}
     sync_min = int(_number(form.get("a.sync_hours") or "24", "sync hours", float) * 60)
     inbox_min = _number(form.get("a.inbox_minutes") or "10", "message minutes", int)

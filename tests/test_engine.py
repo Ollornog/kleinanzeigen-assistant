@@ -285,3 +285,28 @@ def test_tick_reports_progress_and_pauses_between_actions(env):
     assert seen[1] == {"done": 0, "total": 2, "current": "A"}
     assert seen[2]["done"] == 1 and seen[2]["next"] == "B" and seen[2]["pause_until"] > 0
     assert seen[3] == {"done": 1, "total": 2, "current": "B"}
+
+
+def test_tick_tells_what_the_limits_left_over_but_not_after_a_captcha(env, monkeypatch):
+    settings, store, src, account, calls = env
+    for name in ("A", "B", "C"):
+        add_item(src, name)
+    settings.raw["limits"]["max_actions"] = 2
+    seen = []
+    report = engine.tick(settings, store, today=TODAY, sleep=lambda s: None, progress=seen.append)
+    assert seen[-1] == {"phase": "done", "left": 1} and report[-1].startswith("⏭ 1 more due")
+    assert store.item("C").status == "new"                                        # waits for the follow-up run
+    def captcha(*a, **k):
+        raise RuntimeError("Captcha shown")
+    monkeypatch.setattr(engine, "_execute", captcha)
+    seen.clear()
+    add_item(src, "D")
+    settings.raw["limits"]["max_actions"] = 1
+    report = engine.tick(settings, store, today=TODAY, sleep=lambda s: None, progress=seen.append)
+    assert seen[-1] == {"phase": "done", "left": 0} and not any(r.startswith("⏭") for r in report)   # captcha: no rush
+
+
+def test_default_limits_per_run():
+    from kassist.config import DEFAULTS
+    assert DEFAULTS["limits"]["max_publish"] == 6 and DEFAULTS["limits"]["max_actions"] == 15
+    assert DEFAULTS["limits"]["followup_minutes"] == 20

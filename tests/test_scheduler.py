@@ -201,3 +201,22 @@ def test_run_once_hands_tick_a_progress_reporter_and_clears_it(setup, monkeypatc
     monkeypatch.setattr(engine, "tick", tick)
     sched.run_once("sync")
     assert sched.progress is None and sched.last_report == ["✅ x: done"]
+
+
+def test_a_run_cut_by_the_limits_gets_a_follow_up_run_soon(setup, monkeypatch):
+    settings, sched, clock, calls = setup
+    lefts = [2, 0]
+    def tick(s, st, progress=None, **k):
+        calls.append("tick")
+        progress({"phase": "done", "left": lefts.pop(0)})
+        return []
+    monkeypatch.setattr(engine, "tick", tick)
+    settings.raw["auto"]["enabled"] = False                       # also when the automatic sync is off
+    sched.run_once("sync")
+    assert sched.followup_at == T0 + timedelta(minutes=20) and sched.next_sync() == T0 + timedelta(minutes=20)
+    clock.now = T0 + timedelta(minutes=19)
+    assert sched.due(clock.now) is None
+    clock.now = T0 + timedelta(minutes=20)
+    assert sched.due(clock.now) == "sync"
+    sched.run_once("sync")
+    assert sched.followup_at is None and sched.next_sync() is None   # nothing left: no follow-up

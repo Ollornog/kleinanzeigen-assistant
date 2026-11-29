@@ -35,6 +35,9 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - Pause between two actions of a run: 20–55 s by default (was 45–150 s); still set in Settings → General.
+- Limits per run: 6 new ads and 15 actions by default (was 3 and 8). What a run leaves over follows in a
+  follow-up run 20 minutes later (`limits.followup_minutes`) instead of waiting for the next daily sync; not
+  after a captcha.
 
 - Price card: max, min and price type side by side, the last price below, then the price plan and
   "Direkt kaufen" (moved from the shipping card); the AI suggestion sits between the AI text and "Check

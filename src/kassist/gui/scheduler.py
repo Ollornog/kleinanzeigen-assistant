@@ -50,6 +50,7 @@ class Scheduler:
         self._thread: threading.Thread | None = None
         self.running: str | None = None          # "sync" | "inbox" while working
         self.progress: dict[str, Any] | None = None   # where a sync stands (engine.tick reports it)
+        self.followup_at: datetime | None = None   # a run left actions over (limits): the rest soon, not tomorrow
         self.last_sync: datetime | None = None
         self.last_inbox: datetime | None = None
         self.last_report: list[str] = []
@@ -116,9 +117,12 @@ class Scheduler:
         return self.settings["auto"]
 
     def next_sync(self) -> datetime | None:
-        if not self._cfg().get("enabled", True):
-            return None
-        return (self.last_sync or self.started) + timedelta(minutes=int(self._cfg()["sync_minutes"]))
+        regular = None
+        if self._cfg().get("enabled", True):
+            regular = (self.last_sync or self.started) + timedelta(minutes=int(self._cfg()["sync_minutes"]))
+        if self.followup_at is not None:
+            return min(self.followup_at, regular) if regular else self.followup_at
+        return regular
 
     def next_inbox(self, active: bool) -> datetime | None:
         if not self._cfg().get("enabled", True) or not active:
@@ -171,6 +175,8 @@ class Scheduler:
         """What to run now: "sync", "inbox" or None."""
         if self._force:
             return "sync"
+        if self.followup_at is not None and now >= self.followup_at:
+            return "sync"                         # the rest of a run cut by the limits (also with auto sync off)
         if not self._cfg().get("enabled", True):
             return None
         nxt = self.next_sync()
@@ -198,7 +204,13 @@ class Scheduler:
         try:
             if kind == "sync":
                 self._force = False
+                self.followup_at = None
+                self.progress = None
                 report = engine.tick(self.settings, store, progress=self._report)
+                left = int((self.progress or {}).get("left") or 0)
+                if left:
+                    minutes = int(self.settings["limits"].get("followup_minutes", 20))
+                    self.followup_at = self.clock() + timedelta(minutes=minutes)
                 try:
                     engine.poll_inbox(self.settings, store)
                     self.last_inbox = self.clock()

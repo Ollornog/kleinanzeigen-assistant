@@ -251,7 +251,9 @@ def tick(settings: Settings, store: Store, today: date | None = None, dry_run: b
         limits = settings["limits"]
         actions = planner.plan(list(found.values()), items, today,
                                max_publish=int(limits["max_publish"]), max_actions=int(limits["max_actions"]))
+        left = len(planner.plan(list(found.values()), items, today, max_publish=10**6, max_actions=10**6)) - len(actions)
         lo, hi = limits["pause_seconds"]
+        stopped = False
         for n, action in enumerate(actions):
             line = f"{action.kind} {action.key} {action.price} EUR ({action.reason})"
             if dry_run:
@@ -272,7 +274,12 @@ def tick(settings: Settings, store: Store, today: date | None = None, dry_run: b
                 report.append(f"❌ {action.key}: {str(exc)[:300]}")
                 if "captcha" in str(exc).lower() or "IP_RANGE" in str(exc):
                     notify("Kleinanzeigen: stopped", "Captcha or IP block, run stopped")
+                    stopped = True
                     break
+        if left > 0 and not stopped:
+            report.append(f"⏭ {left} more due: they follow in a later run (limits per run)")
+        # what the run left over (limits per run): the scheduler starts a follow-up run soon; not after a captcha
+        progress({"phase": "done", "left": 0 if stopped else max(left, 0)})
     return report
 
 

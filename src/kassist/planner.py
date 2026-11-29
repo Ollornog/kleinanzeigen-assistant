@@ -94,7 +94,7 @@ def plan_item(listing: Listing, item: ItemState, today: date) -> list[Action]:
 
 
 def plan(listings: list[Listing], items: dict[str, ItemState], today: date,
-         max_publish: int = 3, max_actions: int = 8) -> list[Action]:
+         max_publish: int = 6, max_actions: int = 15) -> list[Action]:
     """All actions for today, capped so one run never looks like a burst (captcha after ~10 ads)."""
     actions: list[Action] = []
     publishes = 0

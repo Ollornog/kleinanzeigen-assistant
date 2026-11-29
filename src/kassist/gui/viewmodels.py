@@ -284,7 +284,7 @@ def settings_view(settings: Settings) -> dict[str, Any]:
               "reduce_pct": (d.get("pricing") or {}).get("reduce_to_percent") or "",
               "min_pct": (d.get("pricing") or {}).get("min_sale_percent") or "",
               "exclude": ", ".join((d.get("price_check") or {}).get("exclude") or [])},
-        "l": {"max_publish": lim.get("max_publish", 3), "max_actions": lim.get("max_actions", 8),
+        "l": {"max_publish": lim.get("max_publish", 6), "max_actions": lim.get("max_actions", 15),
               "pause_min": pause[0], "pause_max": pause[1]},
         "llm": _llm_view(raw.get("llm") or {}),
         "auto": raw.get("auto") or {}, "login_start": _autostart(),
