@@ -1149,3 +1149,16 @@ def test_sidebar_shows_where_the_sync_stands(gui):
     assert ">Abgleich mit Kleinanzeigen …</span>" in c.get("/", headers=DE).text
     assert "s.running ? progress(s.progress)" in page and 'data-t-pause="{done} von {total} fertig' in page
     sched.running, sched.progress = None, None
+
+
+def test_invalid_save_answers_with_the_validation_sentence_only(gui):
+    """CodeQL py/stack-trace-exposure on save_item (dismissed as a false positive): the text sent back is the
+    app's own validation sentence, never a traceback, a source path or the data folder."""
+    c, settings, src, _ = gui
+    for data, sentence in (({"title": "Helm Größe S", "description": "x", "pricing.start": "abc"}, "not a number"),
+                           ({"title": "", "description": "x", "pricing.start": "50"}, "")):
+        r = c.post("/items/Helm", data=data, headers={"x-kassist-inline": "1"})
+        body = r.text
+        assert r.status_code == 422 and sentence in r.json()["error"]
+        for leak in ("Traceback", "File \"", ".py", str(src), str(settings.data_dir)):
+            assert leak not in body, leak
