@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- CodeQL `py/stack-trace-exposure` on the item save is a false positive: the text sent back is the app's own validation sentence. A test (`test_invalid_save_answers_with_the_validation_sentence_only`) pins that no traceback, source path or data folder is in the answer.
+
 ### Added
 
 - Sidebar shows where a sync stands: "checking Kleinanzeigen …", "2 of 9: KVM Switch", or "1 of 9 done ·
