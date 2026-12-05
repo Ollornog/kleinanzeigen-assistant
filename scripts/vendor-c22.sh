@@ -4,7 +4,7 @@
 # Why: C22's compiled style packs are build outputs (gitignored), and the release wheel (v0.3.0)
 # ships no compiled CSS either; the GUI would render unstyled without an error. So: a copy,
 # reproducible with this script, with its origin recorded in ORIGIN — the same pattern C22 uses
-# for Basecoat and FleetCommander/paperlaiss use for C22.
+# for Basecoat and other apps use for C22.
 #
 # Usage:  scripts/vendor-c22.sh [path-to-c22-checkout] [pack]
 set -euo pipefail
