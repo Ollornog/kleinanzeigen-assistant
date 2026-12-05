@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- CI: the `concurrency` group of `ci.yml` starts with `${{ github.workflow }}`. The nightly repeat run calls `ci.yml` and shares `github.ref` with the push run on `main`; with the bare `ci-<ref>` group it displaced that run.
+
 ### Security
 
 - CodeQL `py/stack-trace-exposure` on the item save is a false positive: the text sent back is the app's own validation sentence. A test (`test_invalid_save_answers_with_the_validation_sentence_only`) pins that no traceback, source path or data folder is in the answer.
