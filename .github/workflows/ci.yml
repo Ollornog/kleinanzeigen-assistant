@@ -14,7 +14,9 @@ permissions:
 
 concurrency:
   # Never cancel on main: a cancelled main run leaves the commit without its required check.
-  group: ci-${{ github.ref }}
+  # The group starts with the workflow name: nightly-repeat calls this workflow on the same ref, and a bare ref group
+  # made the two runs cancel each other.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
