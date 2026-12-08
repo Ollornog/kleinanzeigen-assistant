@@ -5,6 +5,15 @@
 # Merged automatically once the required checks are green for exactly that head, majors included
 # (.github/workflows/dependabot-auto-merge.yml from the repokit template).
 version: 2
+# PyPI declared as the ONE Python index: dependabot-core builds the hash-lookup index list from every job credential, the
+# always-present git_source credential becomes a blank URL, and hashin then fails with `unknown url type` on releases
+# that ship fewer files than the old one. Upstream: dependabot/dependabot-core#12260, fix PR #16945 (open). Once it is
+# released, this block and the `registries:` lines below go again.
+registries:
+  pypi:
+    type: python-index
+    url: https://pypi.org/simple
+    replaces-base: true
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -26,6 +35,8 @@ updates:
         update-types: ["patch", "minor"]
 
   - package-ecosystem: pip
+
+    registries: [pypi]  # see `registries:` at the top
     directory: /
     # Only pyproject.toml; the audit tool list has its own entry below.
     exclude-paths:
@@ -45,6 +56,7 @@ updates:
 
   # The hashed tool list of the vulnerability gate (.github/workflows/audit.yml).
   - package-ecosystem: pip
+    registries: [pypi]  # see `registries:` at the top
     directory: /.github/audit
     cooldown:
       default-days: 3
