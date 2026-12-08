@@ -7,7 +7,7 @@
 
 Please report privately through GitHub's
 [private vulnerability reporting](https://github.com/Ollornog/kleinanzeigen-assistant/security/advisories/new)
-or by mail to kleinanzeigen-assistant-github@ollornog.de, not in a public issue. You get a first reply
+or by mail to mail@ollornog.de, not in a public issue. You get a first reply
 within 14 days. Fixes go into a new release; the advisory is published once a fixed version exists.
 
 ## Supported versions

@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
-authors = [{ name = "Ollornog", email = "admin@ollornog.de" }]
+authors = [{ name = "Ollornog", email = "mail@ollornog.de" }]
 keywords = ["kleinanzeigen", "classifieds", "assistant", "fastapi", "kleinanzeigen-bot"]
 classifiers = [
   "Development Status :: 3 - Alpha",

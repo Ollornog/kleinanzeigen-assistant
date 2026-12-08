@@ -7,7 +7,7 @@
 
 Bitte vertraulich über GitHubs
 [private Meldung von Sicherheitslücken](https://github.com/Ollornog/kleinanzeigen-assistant/security/advisories/new)
-oder per Mail an kleinanzeigen-assistant-github@ollornog.de, nicht in einem öffentlichen Issue. Eine
+oder per Mail an mail@ollornog.de, nicht in einem öffentlichen Issue. Eine
 erste Antwort kommt innerhalb von 14 Tagen. Korrekturen erscheinen in einem neuen Release; der Hinweis
 wird veröffentlicht, sobald es eine korrigierte Version gibt.
 
