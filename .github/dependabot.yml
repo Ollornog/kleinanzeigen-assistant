@@ -10,20 +10,20 @@ updates:
     directory: /
     # Waiting time before version updates; does not apply to security updates.
     cooldown:
+      exclude: ["Ollornog/*"]
       default-days: 3
     schedule:
       interval: monthly
     commit-message:
       prefix: "ci"
     groups:
+      # Ollornog/repokit-workflows: auto-merge, nightly gate and compare in one PR (kit 0.96.0).
+      repokit-workflows:
+        patterns: ["Ollornog/repokit-workflows/*"]
       # Patch and minor together in one PR; majors come one by one.
       small:
         patterns: ["*"]
         update-types: ["patch", "minor"]
-    ignore:
-      # The pin belongs to the repokit template (tests/_kit/vorlage_actions.yml) and comes with
-      # `repokit sync`; a bump here would differ from the template and never turn green.
-      - dependency-name: "actions/create-github-app-token"
 
   - package-ecosystem: pip
     directory: /
