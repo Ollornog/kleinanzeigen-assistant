@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- ci: Dependabot pip jobs work again. The `registries:` block (PyPI as the only Python index) is removed: any
+  configured registry switches on `reject-external-code`, and dependabot-core's pip file parser then aborts every
+  job with `unexpected_external_code`, so no pip update PR was opened. Guard against dependabot-core#12260 dropped.
 - Comments, tests and notes no longer name private infrastructure (a host or a private tool); wording is neutral. No behaviour change.
 - CI: the `concurrency` group of `ci.yml` starts with `${{ github.workflow }}`. The nightly repeat run calls `ci.yml` and shares `github.ref` with the push run on `main`; with the bare `ci-<ref>` group it displaced that run.
 

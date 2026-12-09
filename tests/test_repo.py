@@ -69,7 +69,7 @@ r.check(f"no private infrastructure ({len(POLICY['private_muster'])} patterns"
 adressen = hygiene.pruefe_adressen(str(ROOT), DATEIEN, POLICY, zusaetzliche_hosts=[
     r"(?:www\.|gateway\.|login\.)?kleinanzeigen\.de", r"api\.mistral\.ai",
     r"img\.shields\.io", r"(?:www\.)?gnu\.org", r"fsf\.org",
-    r"pypi\.org", r"lucide\.dev", r"phosphoricons\.com", r"tailwindcss\.com", r"scripts\.sil\.org"])
+    r"lucide\.dev", r"phosphoricons\.com", r"tailwindcss\.com", r"scripts\.sil\.org"])
 r.check("only neutral example addresses", not adressen, " | ".join(sorted(set(adressen))[:4]))
 
 # Reviewed bare names: Kleinanzeigen hosts kassist recognizes in the browser (portal.py), the Mistral
