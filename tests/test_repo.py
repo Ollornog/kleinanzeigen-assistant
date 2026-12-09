@@ -138,7 +138,7 @@ r.check("text fast path wired into check.sh", not _nt, " | ".join(_nt[:3]))
 _coc = (ROOT / "CODE_OF_CONDUCT.md").read_text(encoding="utf-8")
 r.check("CODE_OF_CONDUCT.md is the pure Contributor Covenant 2.1",
         _coc.startswith("# Contributor Covenant Code of Conduct\n") and "<img" not in _coc
-        and "kleinanzeigen-assistant-github@ollornog.de" in _coc and "[INSERT" not in _coc)
+        and "mail@ollornog.de" in _coc and "[INSERT" not in _coc)
 
 # ---- Nothing is loaded from third parties; every page has a favicon
 _fremd = hygiene.pruefe_keine_fremdressourcen(str(ROOT), DATEIEN, POLICY)

@@ -5,7 +5,7 @@
 
 Danke fürs Mitmachen. kassist ist ein kleines Werkzeug für ein privates Konto; eine Änderung, die es
 klein hält und das Konto schont, ist meist die bessere. Fragen oder größere Ideen: erst ein Issue
-eröffnen oder an kleinanzeigen-assistant-github@ollornog.de schreiben.
+eröffnen oder an mail@ollornog.de schreiben.
 
 ## Grundregeln
 
