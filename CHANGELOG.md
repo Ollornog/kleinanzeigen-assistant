@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - Contact address is now mail@ollornog.de.
 
+- kleinanzeigen-bot pin raised from 2687db6 to fe19f07 (upstream `latest`, 2026-12-01): brings unchanged-images update (#1428, #1430), direct edit link (#1429), safer delete (#1414).
+
 ### Fixed
 
 - Comments, tests and notes no longer name private infrastructure (a host or a private tool); wording is neutral. No behaviour change.

@@ -22,7 +22,7 @@ classifiers = [
 ]
 dependencies = [
   # pinned commit (tag "latest" of 2026-11-14); raise only after reading the diff
-  "kleinanzeigen-bot @ git+https://github.com/Second-Hand-Friends/kleinanzeigen-bot@2687db605f1b6d1aae5b11320deb6a3667bd9aaa",
+  "kleinanzeigen-bot @ git+https://github.com/Second-Hand-Friends/kleinanzeigen-bot@fe19f07f77e3b1ba036b17762a37e167e9964f7c",
   "pyyaml>=6.0.4",
   "fastapi>=0.165.0",
   "uvicorn>=0.54.0",
