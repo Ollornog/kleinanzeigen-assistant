@@ -561,6 +561,34 @@ def _baum_mit(repo: str, kopf: str, dateien: dict[str, str | bytes], modi: dict[
     return gh(f"repos/{repo}/git/trees", "POST", {"base_tree": baum, "tree": eintraege})["sha"]
 
 
+def pr_anlegen(repo: str, basis: str, zweig: str, titel: str, text: str) -> str:
+    """Open the PR of `zweig` and return its URL (since 0.102.0).
+
+    `gh api` ends with "unexpected end of JSON input" when GitHub answers the POST with an empty body (ollornog-site
+    v2026.12.17: the pin branch stood, the PR was missing, the run went red). The PR may exist nevertheless, or the call
+    failed for real: so after an empty or failed answer the open PR of the branch is READ, and only if there is none, the
+    POST is tried once more. Then an error, as before.
+    """
+    eigner = repo.split("/")[0]
+    daten = {"title": titel, "head": zweig, "base": basis, "body": text}
+    letzter = "empty answer"
+    for _ in range(2):
+        try:
+            pr = gh(f"repos/{repo}/pulls", "POST", daten)
+            if isinstance(pr, dict) and pr.get("html_url"):
+                return pr["html_url"]
+        except Fehler as e:
+            letzter = str(e)
+        try:
+            vorhanden = gh(f"repos/{repo}/pulls?state=open&head={eigner}:{zweig}") or []
+        except Fehler:
+            vorhanden = []
+        if vorhanden:
+            print(f"::warning::PR POST for {zweig} gave no usable answer ({letzter[:200]}); the PR exists, taking it")
+            return vorhanden[0]["html_url"]
+    raise Fehler(f"PR for {zweig} in {repo} could not be opened: {letzter}")
+
+
 def pr_oeffnen(repo: str, basis: str, zweig: str, dateien: dict[str, str | bytes], titel: str, text: str,
                modi: dict[str, str] | None = None) -> str:
     """One commit with `dateien` (path → content) on `basis`, as branch `zweig`, and a PR. Returns the PR URL.
@@ -581,8 +609,7 @@ def pr_oeffnen(repo: str, basis: str, zweig: str, dateien: dict[str, str | bytes
     except Fehler:
         # Branch of an aborted run without a PR: point it at the new commit (it belongs to the automation).
         gh(f"repos/{repo}/git/refs/heads/{zweig}", "PATCH", {"sha": commit, "force": True})
-    pr = gh(f"repos/{repo}/pulls", "POST", {"title": titel, "head": zweig, "base": basis, "body": text})
-    return pr["html_url"]
+    return pr_anlegen(repo, basis, zweig, titel, text)
 
 
 # Right of way (since 0.95.0, todo "rolling pin PR starves"): paperlaiss v0.18…v0.22 came every 35–60 min, the fleet
@@ -731,7 +758,7 @@ def pin_pr_fortschreiben(repo: str, basis: str, zweig: str, name: str, dateien: 
         gh(f"repos/{repo}/pulls/{offen['number']}", "PATCH", {"title": titel, "body": text})
         url = offen["html_url"]
     else:
-        url = gh(f"repos/{repo}/pulls", "POST", {"title": titel, "head": zweig, "base": basis, "body": text})["html_url"]
+        url = pr_anlegen(repo, basis, zweig, titel, text)
     for pr in _offene_prs(repo):
         ref = pr["head"]["ref"]
         if not pin_pr_der_quelle(pr, repo, name, zweig) or (unter and pr.get("number") == unter.get("number")):

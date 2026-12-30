@@ -211,7 +211,8 @@ ci_gruen() {
     return 0
 }
 
-while read -r _local_ref local_sha remote_ref _remote_sha; do
+declare -A fernstand=()   # pushed sha -> sha the remote ref had before this push (kit 0.102.0, see "basis" below)
+while read -r _local_ref local_sha remote_ref remote_sha; do
     refs_gesehen=$((refs_gesehen + 1))
     # When DELETING a branch (`git push origin --delete <branch>`) the local SHA is
     # forty zeros. So git says it clearly — you only have to look.
@@ -231,6 +232,7 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
         continue
     fi
     pruefen+=("$local_sha")
+    [[ "$remote_sha" =~ ^0*$ ]] || fernstand[$local_sha]="$remote_sha"
 done || true
 
 # A pure delete push pushes NO content. ONLY if stdin had any lines at all AND each of them was a deletion;
@@ -515,6 +517,17 @@ go_variable() {
 }
 go_tags() { go_variable GO_PRUEF_TAGS; }
 
+# `go test` stops a package after 10 minutes by default (kit 0.102.0): a long sprint branch or a loaded machine made an
+# honest push red ("panic: test timed out after 10m0s"). The hook sets the limit itself: GO_PRUEF_TIMEOUT (env or
+# assignment in scripts/check.sh, a Go duration such as "20m"), default 30m. The same variable gives scripts/_go_check.sh
+# its limit, so the push and the full suite agree. A wrong value is red, not silently the default.
+go_timeout() {
+    local t; t="$(go_variable GO_PRUEF_TIMEOUT)"; t="${t:-30m}"
+    [[ "$t" =~ ^([0-9]+(\.[0-9]+)?(ns|us|ms|s|m|h))+$ || "$t" == 0 ]] \
+        || rot "GO_PRUEF_TIMEOUT='$t' is no Go duration (e.g. 30m)"
+    printf '%s' "$t"
+}
+
 # Packages whose tests need services the hook does not start (search engines, databases, a browser): the repo names them
 # in GO_PRUEF_OHNE_TEST (blank-separated, module-relative paths such as "internal/search"; env or assignment in
 # scripts/check.sh like the tags). The hook then only COMPILES their tests (`go test -run '^$'`, so a broken test
@@ -546,6 +559,7 @@ go_listen() {
 go_pruefen() {
     local out p t q gefunden
     local -a alle_p=() ohne=() mit_tag=() tagliste=()
+    local tmo; tmo="$(go_timeout)" || exit 1
     local -a vet_gedeckt=()
     out="$(go list -e -f '{{.ImportPath}}' "$@")" || rot "go list"
     mapfile -t alle_p <<<"$out"
@@ -561,11 +575,11 @@ go_pruefen() {
         go vet "${ohne[@]}" || rot "go vet"
         if [[ ${#testen[@]} -gt 0 ]]; then
             echo "  go test: ${testen[*]}"
-            go test "${testen[@]}" || rot "go test"
+            go test -timeout "$tmo" "${testen[@]}" || rot "go test"
         fi
         if [[ ${#nur_bau[@]} -gt 0 ]]; then
             echo "  go test -run '^\$' (compile only): ${nur_bau[*]}"
-            go test -run '^$' "${nur_bau[@]}" || rot "go test (compile)"
+            go test -timeout "$tmo" -run '^$' "${nur_bau[@]}" || rot "go test (compile)"
             if [[ "${GO_TESTLAUF:-voll}" == bau ]]; then
                 hinweis "go.mod/go.sum changed: the tests of ${#nur_bau[@]} package(s) only compiled, NOT run — $NACHHER"
             else
@@ -597,7 +611,7 @@ go_pruefen() {
 
 schnell() {
     local basis="$1" grund="" py f d
-    local -a geaendert=() alle=() sh=() pyf=() tests=() go=() gopakete=() rs=() js=()
+    local -a geaendert=() alle=() sh=() pyf=() pysk=() tests=() go=() gopakete=() rs=() js=()
 
     # 1. Text only: hygiene with the text check, nothing else (kit 0.40.0). Not in the sprint lane: there the text
     # decision has been taken (it said "SPRINT LANE"), and the hygiene is the caller (steps 1 and 2 left out).
@@ -650,8 +664,11 @@ schnell() {
             *.j2|*.jinja|*.jinja2) ;;
             *)  # a script without extension: by its shebang
                 # tr -d '\0': a binary file (JPEG without extension) has NUL in its first bytes, bash warns about each (kit 0.84.0)
-                if [[ "$(head -c 64 "$f" 2>/dev/null | tr -d '\0' | head -n 1)" =~ ^#!.*[/[:space:]](ba)?sh([[:space:]]|$) ]]; then
+                kopfzeile="$(head -c 64 "$f" 2>/dev/null | tr -d '\0' | head -n 1)"
+                if [[ "$kopfzeile" =~ ^#!.*[/[:space:]](ba)?sh([[:space:]]|$) ]]; then
                     sh+=("$f")
+                elif [[ "$kopfzeile" =~ ^#!.*[/[:space:]]python[0-9.]*([[:space:]]|$) ]]; then
+                    pysk+=("$f")   # only to find its tests (4b); no syntax/ruff pass, as before
                 fi ;;
         esac
     done
@@ -691,15 +708,30 @@ for f in sys.argv[1:]:
     # for a changed Python or shell file <name>.py/<name>.sh/<name>: **/test_<name>.py and **/tests/**/check_<name>.py
     # ("-" in the name read as "_"). Two naming schemes the repos use; a repo with another one adds its own fast tests
     # in .githooks/pre-push.zusatz. `PREPUSH_TESTS=aus git push` skips this stage for one push (with a note).
+    # Name matching (kit 0.102.0): `bin/pr-mergen` -> tests/test_pr_mergen.sh, `bin/ci-infra-ausliferung` ->
+    # tests/test_ausliferung*.sh. Test files are .py or .sh; besides the exact name `test_<name>` the name without its
+    # leading words counts (`ci_infra_x` -> `infra_x` -> `x`, a word of at least 5 characters) and files that go on after
+    # it (`test_<name>*`), because the repos name their tests after the thing, not after the folder it sits in.
     local -A gesehen=()
-    for f in "${pyf[@]}" "${sh[@]}"; do
+    for f in "${pyf[@]}" "${sh[@]}" "${pysk[@]}"; do
         local -a kandidaten=()
         local name="${f##*/}"
-        if [[ "$name" == test_*.py ]] || [[ "$name" == check_*.py && "$f" =~ (^|/)tests/ ]]; then
+        if [[ "$name" == test_*.py || "$name" == test_*.sh ]] || [[ "$name" == check_*.py && "$f" =~ (^|/)tests/ ]]; then
             kandidaten=("$f")
         else
             name="${name%.py}"; name="${name%.sh}"; name="${name//-/_}"
-            mapfile -t kandidaten < <(git ls-files -- ":(glob)**/test_${name}.py" ":(glob)**/tests/**/check_${name}.py")
+            local rest="$name"
+            while [[ -n "$rest" ]]; do
+                if [[ "$rest" == "$name" ]]; then
+                    mapfile -t -O "${#kandidaten[@]}" kandidaten < <(git ls-files -- ":(glob)**/test_${rest}.py" ":(glob)**/test_${rest}.sh" \
+                        ":(glob)**/tests/**/check_${rest}.py" ":(glob)**/test_${rest}_*.py" ":(glob)**/test_${rest}_*.sh")
+                elif [[ ${#rest} -ge 5 ]]; then
+                    mapfile -t -O "${#kandidaten[@]}" kandidaten < <(git ls-files -- ":(glob)**/test_${rest}.py" ":(glob)**/test_${rest}.sh" \
+                        ":(glob)**/test_${rest}_*.py" ":(glob)**/test_${rest}_*.sh")
+                fi
+                [[ "$rest" == *_* ]] || break
+                rest="${rest#*_}"
+            done
         fi
         for d in "${kandidaten[@]}"; do
             [[ "$d" == tests/test_repo.py || "$d" == tests/_kit/* || -n "${gesehen[$d]+x}" || ! -f "$d" ]] && continue
@@ -707,7 +739,7 @@ for f in sys.argv[1:]:
             tests+=("$d")
         done
     done
-    if [[ ${#pyf[@]} -gt 0 || ${#sh[@]} -gt 0 ]]; then
+    if [[ ${#pyf[@]} -gt 0 || ${#sh[@]} -gt 0 || ${#pysk[@]} -gt 0 ]]; then
         stufe "Tests of the changed files (${#tests[@]})"
         if [[ "${PREPUSH_TESTS:-}" == aus ]]; then
             hinweis "PREPUSH_TESTS=aus — skipped for this push; $NACHHER runs them"
@@ -717,7 +749,15 @@ for f in sys.argv[1:]:
             python_waehlen; py="$PY_WAHL"
             local trc
             for d in "${tests[@]}"; do
-                if skript_test "$d"; then
+                if [[ "$d" == *.sh ]]; then
+                    echo "  bash $d"
+                    trc=0; bash "$d" || trc=$?
+                    if [[ $trc -eq 77 ]]; then
+                        hinweis "$d skipped itself (exit 77: a prerequisite is missing here) — NOT checked here, $NACHHER"
+                    elif [[ $trc -ne 0 ]]; then
+                        rot "$d is red"
+                    fi
+                elif skript_test "$d"; then
                     echo "  $d"
                     trc=0; "$py" "$d" || trc=$?
                     if [[ $trc -eq 77 ]]; then
@@ -775,7 +815,12 @@ for f in sys.argv[1:]:
     # 6. Rust: cargo fmt --check in the workspaces of the changed files (sources only, works for every target).
     if [[ ${#rs[@]} -gt 0 ]]; then
         stufe "Rust (${#rs[@]} file(s))"
-        if command -v cargo >/dev/null 2>&1; then
+        # kit 0.101.3: `command -v` is not enough — rustup puts a `cargo` shim on the PATH (GitHub runners, fresh hosts)
+        # that fails with "no default toolchain" (or lacks rustfmt). Ask for the real thing: `cargo fmt --version` runs
+        # only with a toolchain AND rustfmt. Otherwise the stage is shown as NOT checked, like a missing go — never green.
+        if command -v cargo >/dev/null 2>&1 && ! cargo fmt --version >/dev/null 2>&1; then
+            hinweis "cargo is on the PATH but not usable (no default toolchain or no rustfmt) — cargo fmt NOT checked, $NACHHER"
+        elif command -v cargo >/dev/null 2>&1; then
             declare -A ws=()
             for f in "${rs[@]}"; do
                 d="$(naechster_mit "$f" Cargo.lock)" || d="$(naechster_mit "$f" Cargo.toml)" || continue
@@ -855,6 +900,19 @@ for c in "${commits[@]}"; do
     if [[ -n "$standard_basis" ]]; then
         basis="$(git merge-base "$c" "$standard_basis" 2>/dev/null)" || basis=""
     fi
+    # What is NEW in this push (kit 0.102.0): when the remote ref already holds an ancestor of the pushed commit (a
+    # growing sprint branch), the changed files are those since THAT commit — what lies before it passed this hook at its
+    # own push. Against the merge-base with the default branch every push of a long branch re-ran the tests of the whole
+    # branch (UnderDoc: 499 s instead of < 180 s). A new branch, a force push (remote commit no ancestor) or a remote
+    # commit this clone does not know falls back to the merge-base, as before.
+    for k in "${!fernstand[@]}"; do
+        [[ "$(git rev-parse -q --verify "$k^{commit}" 2>/dev/null)" == "$c" ]] || continue
+        fr="${fernstand[$k]}"
+        if git rev-parse -q --verify "$fr^{commit}" >/dev/null 2>&1 && git merge-base --is-ancestor "$fr" "$c" 2>/dev/null; then
+            basis="$(git rev-parse "$fr^{commit}")"
+            echo "pre-push: changed files since the remote state ${basis:0:9} (not since the default branch)"
+        fi
+    done
     (
         cd "$DIR"
         zusatz
