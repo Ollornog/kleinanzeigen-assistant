@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- CI: the `audit` gate ignores GHSA-rr9w-vmjp-9cg9 (pillow ImageMath divide trap) on the `newest` and `floor` resolutions. No fixed pillow release exists yet and the project never calls ImageMath. The ignore is dated in the workflow and is to be removed once pillow ships a fix (follow-up 2027-01-31).
+
 ### Changed
 
 - Contact address is now mail@ollornog.de.
