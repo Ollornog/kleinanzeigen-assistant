@@ -8,7 +8,7 @@
   ],
   "version": 2,
   "private_muster": [
-    "(?<![\\w.])/home/(?!(?:application|runner|node|vscode|ubuntu|www-data|linuxbrew)(?![a-z0-9_-]))[a-z_][a-z0-9_-]*",
+    "(?<![\\w.])/home/(?!(?:application|runner|node|vscode|ubuntu|www-data|linuxbrew|nonroot)(?![a-z0-9_-]))[a-z_][a-z0-9_-]*",
     "\\b10\\.\\d+\\.\\d+\\.\\d+(?!/)",
     "\\b192\\.168\\.\\d+\\.\\d+(?!/)",
     "\\b172\\.(?:1[6-9]|2\\d|3[01])\\.\\d+\\.\\d+(?!/)",
@@ -27,7 +27,7 @@
     "Every name on the list needs a source, otherwise it does not belong there:",
     "  application → webdevops images · runner → GitHub Actions runner · node → official",
     "  node image · vscode → Devcontainer · ubuntu → cloud images · www-data → web server ·",
-    "  linuxbrew → Homebrew images.",
+    "  linuxbrew → Homebrew images · nonroot → distroless images (gcr.io/distroless/*:nonroot, user nonroot, uid 65532).",
     "⚠️ The list is open-ended, but it is an ALLOWLIST and therefore the well-known cover-up",
     "trap: whoever adds their own user name makes the check blind to exactly the case it exists",
     "for. An entry without a documented image is not a service account.",
@@ -96,7 +96,8 @@
     "semver\\.org",
     "www\\.w3\\.org",
     "contributor-covenant\\.org",
-    "docs\\.renovatebot\\.com"
+    "docs\\.renovatebot\\.com",
+    "pypi\\.org"
   ],
   "_geheimnis_kommentar": [
     "Tightened 2026-09-22 (backlog block 8.1). Three separate lists instead of one:",
