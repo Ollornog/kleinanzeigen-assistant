@@ -2,7 +2,7 @@
 id: T-4
 type: Task
 title: Project page and imprint, if a page is ever added
-status: offen
+status: erledigt
 milestone: M-2
 tags: [repo, legal]
 created: 2026-11-22
