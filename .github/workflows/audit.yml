@@ -69,9 +69,13 @@ jobs:
       - name: pip-audit
         run: |
           audit="$RUNNER_TEMP/audit/bin/pip-audit"
+          # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940 (pillow <= 13.0.0, ImageMath INT32_MIN divide or modulo
+          # traps): no fixed release exists yet (13.0.0 is the newest) and this project never calls
+          # ImageMath. Added 2026-12-31; re-check by 2027-01-31 and drop the ignore once pillow ships a fix.
+          ign="--ignore-vuln GHSA-rr9w-vmjp-9cg9"
           for f in newest floor; do
             echo "::group::$f"
-            "$audit" --strict --progress-spinner off --no-deps --disable-pip -r "$RUNNER_TEMP/$f.txt"
+            "$audit" --strict --progress-spinner off --no-deps --disable-pip $ign -r "$RUNNER_TEMP/$f.txt"
             echo "::endgroup::"
           done
           echo "::group::tools"
